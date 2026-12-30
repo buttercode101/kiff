@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-ZA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#FFF6E9" />
+    <title>Offline · Kiff</title>
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #fff6e9 radial-gradient(rgba(23, 19, 15, 0.09) 1.1px, transparent 1.1px);
+        background-size: 22px 22px;
+        color: #17130f;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      .card {
+        max-width: 430px;
+        background: #fffbf4;
+        border: 2px solid #17130f;
+        border-radius: 24px;
+        box-shadow: 5px 5px 0 0 #17130f;
+        padding: 28px 24px;
+        text-align: center;
+      }
+      .mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 58px;
+        height: 58px;
+        border-radius: 18px;
+        border: 2px solid #17130f;
+        background: #ff5a36;
+        color: #fff6e9;
+        font-weight: 800;
+        font-size: 2.4rem;
+        line-height: 1;
+        box-shadow: 3px 3px 0 0 #17130f;
+      }
+      h1 { margin: 14px 0 6px; font-size: 1.7rem; letter-spacing: -0.02em; }
+      p { margin: 0 0 10px; color: #6f6257; font-weight: 500; line-height: 1.5; }
+      a {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 12px 20px;
+        border-radius: 14px;
+        border: 2px solid #17130f;
+        background: #ffc83d;
+        color: #17130f;
+        font-weight: 800;
+        text-decoration: none;
+        box-shadow: 3px 3px 0 0 #17130f;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="mark" aria-hidden="true">k</div>
+      <h1>You're offline</h1>
+      <p>This page hasn't been saved on your device yet. Any Kiff page you've already opened still works — and everything you log stays on this device until you're back.</p>
+      <p>Reconnect to load the rest, or head back to Today.</p>
+      <a href="/">Back to Today</a>
+    </main>
+  </body>
+</html>
