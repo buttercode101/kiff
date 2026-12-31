@@ -192,7 +192,7 @@ What it actually exercises (mobile viewport 390×844, touch, `en-ZA`, Africa/Joh
 - With cloud enabled: register with existing guest data, sync, sign out, **sign in on a fresh browser context and receive the logs + BP**, duplicate email rejection, sign in again, delete account (cloud + local wiped, old credentials rejected).
 - Fails if unexpected console/page errors occur (expected auth 4xx are filtered).
 
-**Last verified results:** unit tests **71/71 passed**; E2E **24/24 passed** in guest mode and **27/27 passed** with cloud sync enabled against a Postgres-wire-compatible server (PGlite over TCP) using the same `postgres` client and schema. Typecheck, lint and production build pass.
+**Last verified results (31 Dec 2026):** unit tests **71/71 passed**; E2E **24/24 passed** in guest mode and **27/27 passed** with cloud sync enabled against a Postgres-wire-compatible server (PGlite over TCP) using the same `postgres` client and schema. Typecheck, lint and production build pass.
 
 ---
 
