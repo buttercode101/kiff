@@ -2,7 +2,7 @@
   "name": "kiff-health",
   "version": "1.0.0",
   "private": true,
-  "description": "Kiff — a free-forever, South African health tracker for food, weight, blood pressure and water.",
+  "description": "Kiff \u2014 a free-forever, South African health tracker for food, weight, blood pressure and water.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "test:e2e": "node scripts/e2e.mjs",
     "db:migrate": "node scripts/migrate.mjs",
-    "check": "npm run typecheck && npm run test && npm run build"
+    "check": "npm run typecheck && npm run test && npm run build",
+    "test:responsive": "node scripts/responsive-audit.mjs"
   },
   "dependencies": {
     "idb": "8.0.4",

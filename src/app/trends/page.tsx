@@ -158,7 +158,7 @@ export default function TrendsPage() {
           ) : (
             <p className="muted mt-3 text-sm font-medium">
               No food logged in this range yet.{" "}
-              <Link href="/food" className="font-bold underline decoration-2 underline-offset-2">
+              <Link href="/food" className="inline-block py-1 font-bold underline decoration-2 underline-offset-2">
                 Add something
               </Link>{" "}
               — even a rough quick add counts.
@@ -244,7 +244,7 @@ export default function TrendsPage() {
           ) : (
             <p className="muted py-6 text-center text-sm font-medium">
               No weigh-ins in this range.{" "}
-              <Link href="/weight" className="font-bold underline decoration-2 underline-offset-2">
+              <Link href="/weight" className="inline-block py-1 font-bold underline decoration-2 underline-offset-2">
                 Log one
               </Link>{" "}
               — the chart uses your full history for smoothing, so even old weigh-ins help.
@@ -289,7 +289,7 @@ export default function TrendsPage() {
           ) : (
             <p className="muted mt-3 text-sm font-medium">
               No readings in this range.{" "}
-              <Link href="/bp" className="font-bold underline decoration-2 underline-offset-2">
+              <Link href="/bp" className="inline-block py-1 font-bold underline decoration-2 underline-offset-2">
                 Log a reading
               </Link>{" "}
               or widen the range to see older ones.

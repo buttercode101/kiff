@@ -162,7 +162,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="md:pl-64">
         {/* Mobile header */}
-        <header className="sticky top-0 z-40 flex items-center justify-between gap-2 border-b-2 border-line bg-paper/90 px-4 py-2.5 backdrop-blur md:hidden">
+        <header className="safe-top sticky top-0 z-40 flex items-center justify-between gap-2 border-b-2 border-line bg-paper/90 px-4 py-2.5 backdrop-blur md:hidden">
           <Logo />
           <div className="flex items-center gap-1.5">
             {!online ? (
@@ -186,7 +186,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         ) : null}
 
-        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-4 md:px-8 md:pb-12 md:pt-8">{children}</main>
+        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-4 md:px-8 md:pb-12 md:pt-8">
+          <div key={pathname} className="animate-page-in">
+            {children}
+          </div>
+        </main>
       </div>
 
       {/* Mobile bottom nav */}

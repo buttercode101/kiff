@@ -173,7 +173,7 @@ export function PageHeader({
   right?: ReactNode;
 }) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-3">
+    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {kicker ? <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-tomato-deep dark:text-tomato">{kicker}</p> : null}
         <h1 className="text-[1.75rem] font-extrabold leading-tight sm:text-4xl">{title}</h1>

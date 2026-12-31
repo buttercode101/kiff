@@ -167,6 +167,7 @@ npm run start
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest unit tests (71 tests, 7 files) |
 | `npm run test:e2e` | Playwright-core E2E against a production build (see below) |
+| `npm run test:responsive` | Layout audit: every page at 320→1440 px, flags overflow and tiny touch targets |
 | `npm run db:migrate` | Create the two Postgres tables (optional; the app also creates them lazily) |
 | `npm run check` | typecheck + unit tests + build |
 
@@ -192,7 +193,15 @@ What it actually exercises (mobile viewport 390×844, touch, `en-ZA`, Africa/Joh
 - With cloud enabled: register with existing guest data, sync, sign out, **sign in on a fresh browser context and receive the logs + BP**, duplicate email rejection, sign in again, delete account (cloud + local wiped, old credentials rejected).
 - Fails if unexpected console/page errors occur (expected auth 4xx are filtered).
 
-**Last verified results (31 Dec 2026):** unit tests **71/71 passed**; E2E **24/24 passed** in guest mode and **27/27 passed** with cloud sync enabled against a Postgres-wire-compatible server (PGlite over TCP) using the same `postgres` client and schema. Typecheck, lint and production build pass.
+### Responsive audit
+
+`scripts/responsive-audit.mjs` loads all 8 routes at 7 widths (320, 360, 390, 430, 768, 1024, 1440 px) and fails if any page scrolls horizontally, throws console errors, or renders touch targets under 28 px tall:
+
+```bash
+E2E_BASE=http://127.0.0.1:3100 npm run test:responsive   # 56 route×size checks, 0 issues
+```
+
+**Last verified results (31 Dec 2026):** unit tests **71/71 passed**; E2E **24/24 passed** in guest mode and **27/27 passed** with cloud sync enabled against a Postgres-wire-compatible server (PGlite over TCP) using the same `postgres` client and schema; responsive audit **56/56 passed**. Typecheck, lint and production build pass.
 
 ---
 

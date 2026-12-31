@@ -148,6 +148,7 @@ export function WeightChart({
   if (data.length === 0) {
     return <p className="muted py-10 text-center text-sm">No weigh-ins in this range yet.</p>;
   }
+  // Responsive: fill container width, respect a max width so it never stretches too wide
   const W = 600;
   const H = height;
   const padL = 44;
@@ -176,8 +177,10 @@ export function WeightChart({
   const labelIdx = Array.from(new Set([0, Math.floor((data.length - 1) / 2), data.length - 1]));
   const last = data[data.length - 1];
 
+  // Wrap in a responsive container that fills the parent but respects max-width
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Weight trend from ${data[0].date} to ${last.date}`}>
+    <div className="relative w-full max-w-[600px] mx-auto" aria-labelledby="weight-chart-label">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Weight trend from ${data[0].date} to ${last.date}`} aria-labelledby="weight-chart-label">
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#12a8a0" stopOpacity="0.28" />
@@ -221,6 +224,7 @@ export function WeightChart({
         </text>
       ))}
     </svg>
+  </div>
   );
 }
 
@@ -261,7 +265,7 @@ export function BpChart({
   const labelIdx = Array.from(new Set([0, Math.floor((live.length - 1) / 2), live.length - 1]));
 
   return (
-    <div>
+    <div className="relative w-full max-w-[600px] mx-auto">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Blood pressure readings over time">
         {ticks.map((t) => (
           <g key={t}>
@@ -328,7 +332,7 @@ export function EnergyBars({
   const targetPct = targetKj > 0 ? Math.min(100, (targetKj / maxVal) * 100) : 0;
   const labelEvery = data.length > 16 ? Math.ceil(data.length / 8) : data.length > 10 ? 2 : 1;
   return (
-    <div>
+    <div className="w-full">
       <div className="relative" style={{ height: H }}>
         {targetKj > 0 ? (
           <div className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-dashed border-[#17130f]/70 dark:border-[#fff6e9]/70" style={{ bottom: `${targetPct}%` }}>
@@ -373,7 +377,7 @@ export function WaterBars({ data, goalMl }: { data: { date: string; ml: number }
   const targetPct = goalMl > 0 ? Math.min(100, (goalMl / maxVal) * 100) : 0;
   const labelEvery = data.length > 16 ? Math.ceil(data.length / 8) : data.length > 10 ? 2 : 1;
   return (
-    <div>
+    <div className="w-full">
       <div className="relative" style={{ height: H }}>
         {goalMl > 0 ? (
           <div className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-dashed border-[#17130f]/70 dark:border-[#fff6e9]/70" style={{ bottom: `${targetPct}%` }}>
