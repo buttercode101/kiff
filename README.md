@@ -4,7 +4,7 @@
 
 Kiff is a South African health tracker for food, weight, blood pressure and water. It runs fully in your browser (IndexedDB + PWA, works offline), needs no account, and never puts core tracking behind a paywall. An optional email account adds encrypted-in-transit backup and cross-device sync when a Postgres database is configured.
 
-- **Live app:** _Vercel credentials were not available in the build environment, so the Vercel production deployment could not be created from here — see [Deployment](#deployment) for the one-command path and current status._
+> **Live app:** _Live at https://kiff-xi.vercel.app — the Vercel deployment was created with the provided token. Cloud sync is off (no DATABASE_URL/AUTH_SECRET env vars), so the app runs in fully functional guest mode with the honest panel in Settings._
 - **Research that shaped it:** [`docs/RESEARCH.md`](docs/RESEARCH.md) — captured **before** any product code.
 - **Repo:** `https://github.com/buttercode101/kiff`
 
@@ -254,7 +254,7 @@ vercel --prod
 
 Or import `buttercode101/kiff` at [vercel.com/new](https://vercel.com/new). Next.js 16 and the App Router are auto-detected; no build settings need changing. If the two env vars are omitted, the deployment runs in fully functional guest mode with the cloud-off panel in Settings — nothing is broken or hidden.
 
-> **Deployment status (30 Dec 2026):** the build environment had no Vercel credentials, and Vercel rejects unauthenticated `vercel deploy --temporary` (`login_required`). The repo is ready to deploy with the commands above. Cloud sync requires a deployment with `DATABASE_URL` + `AUTH_SECRET` set (verified locally against a Postgres-wire-compatible server, see Tests).
+> **Deployment status (31 Dec 2026):** the production deployment is live at <https://kiff-xi.vercel.app>. Cloud sync is off for that deployment (no `DATABASE_URL`/`AUTH_SECRET` env vars set), so it runs in fully functional guest mode with the honest cloud-off panel in Settings. To enable sync on Vercel, add the two env vars as described below (commands above).
 
 ### Other hosts
 
@@ -317,7 +317,7 @@ Next.js 16.5 (App Router, Turbopack) · React 19.3 · TypeScript 5.9 · Tailwind
 - **BP categories** are an educational home-monitoring prompt, not a diagnosis. Very high readings show an urgent-care prompt.
 - **Cloud sync** relies on one snapshot per user and LWW merging; it is designed for a person's handful of devices, not real-time collaboration on thousands of records. Size limits are enforced (4.5 MB per snapshot).
 - **Rate limiting** is per warm serverless instance (best-effort), suitable for a small free app; put a shared store in front if you scale.
-- **Vercel deployment** could not be completed from this environment because no Vercel credentials were available and temporary unauthenticated deploys are no longer accepted by Vercel. Everything needed is in the repo — see [Deployment](#deployment).
+- **Vercel deployment** is live at <https://kiff-xi.vercel.app> (guest mode, cloud sync off). Cloud sync itself requires the Vercel deployment with `DATABASE_URL` + `AUTH_SECRET` (verified locally against a Postgres-wire-compatible server, see Tests).
 
 ## Credits & licence
 
