@@ -268,7 +268,7 @@ vercel --prod
 
 Or import `buttercode101/kiff` at [vercel.com/new](https://vercel.com/new). Next.js 16 and the App Router are auto-detected; no build settings need changing. If the two env vars are omitted, the deployment runs in fully functional guest mode with the cloud-off panel in Settings — nothing is broken or hidden.
 
-> **Deployment status (31 Dec 2026):** the production deployment is live at <https://kiff-xi.vercel.app>. Cloud sync is off for that deployment (no `DATABASE_URL`/`AUTH_SECRET` env vars set), so it runs in fully functional guest mode with the honest cloud-off panel in Settings. To enable sync on Vercel, add the two env vars as described below (commands above).
+> **Deployment status (1 Jan 2027):** the production deployment is live at <https://kiff-xi.vercel.app>. Cloud sync is off for that deployment (no `DATABASE_URL`/`AUTH_SECRET` env vars set), so it runs in fully functional guest mode with the honest cloud-off panel in Settings. To enable sync on Vercel, add the two env vars as described below (commands above).
 
 ### Other hosts
 
