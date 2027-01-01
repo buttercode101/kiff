@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, Droplets, HeartPulse, LineChart, Scale, Utensils } from "lucide-react";
+import { ArrowRight, Brain, Droplets, HeartPulse, LineChart, Scale, TrendingUp, Utensils } from "lucide-react";
 import { useKiff } from "@/lib/store";
 import { lastNDates, todayISO } from "@/lib/date";
 import { formatEnergy, formatMl } from "@/lib/units";
 import { bpInLastDays, classifyBp, summariseBp } from "@/lib/bp";
-import { energyByDay, loggingStreak, smoothWeights, waterByDay, waterGoalStreak, weightStats } from "@/lib/trend";
+import { adaptiveMaintenance, energyByDay, loggingStreak, smoothWeights, waterByDay, waterGoalStreak, weightStats } from "@/lib/trend";
+import { weeklyDigest } from "@/lib/insights";
+import { ShareProgressButton } from "@/components/features";
 import { EnergyBars, MacroBar, WaterBars, WeightChart, BpChart } from "@/components/charts";
 import { EmptyState, PageHeader, Segmented } from "@/components/ui";
 
@@ -65,19 +67,31 @@ export default function TrendsPage() {
 
   const hasAnyData = liveWeights.length > 0 || loggedDays.length > 0 || waterDays.some((d) => d.ml > 0) || bpRange.length > 0;
 
+  const adaptive = useMemo(() => adaptiveMaintenance(logs, liveWeights, today), [logs, liveWeights, today]);
+  const digest = useMemo(
+    () => weeklyDigest({ logs, waters, weights: liveWeights, bps, today, targets }),
+    [logs, waters, liveWeights, bps, today, targets],
+  );
+  const energyGap = adaptive ? targets.energyKj - adaptive.kj : 0;
+
   return (
     <div>
       <PageHeader
         kicker="Patterns"
         title="Trends"
         subtitle="Zoom out. One day is noise; a couple of weeks is a pattern you can actually use — no judgement attached."
-        right={<Segmented label="Trend range" value={range} onChange={setRange} options={RANGES} />}
+        right={
+          <>
+            <ShareProgressButton className="btn-sm" />
+            <Segmented label="Trend range" value={range} onChange={setRange} options={RANGES} />
+          </>
+        }
       />
 
       {!hasAnyData ? (
         <div className="card mb-4 p-5">
           <EmptyState
-            emoji="📈"
+            icon={<TrendingUp size={24} />}
             title="Nothing to plot yet"
             action={
               <Link href="/food" className="btn btn-primary btn-sm">
@@ -121,13 +135,113 @@ export default function TrendsPage() {
         </div>
       </div>
 
+      {/* Adaptive maintenance + weekly digest */}
+      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+        <section className="card p-4 sm:p-5" aria-label="Adaptive maintenance" data-testid="adaptive-maintenance">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="kicker">Learns your body, not a formula</p>
+              <h2 className="mt-0.5 flex items-center gap-2 font-display text-[1.02rem] font-extrabold leading-tight">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-line/75 bg-[#e6d4ff] text-[#17130f]" aria-hidden>
+                  <Brain size={16} />
+                </span>
+                Adaptive maintenance
+              </h2>
+            </div>
+            {adaptive ? (
+              <span className="chip" data-testid="adaptive-confidence">
+                {adaptive.confidence} confidence
+              </span>
+            ) : null}
+          </div>
+          {adaptive ? (
+            <>
+              <div className="mt-3.5 flex flex-wrap items-end gap-x-3 gap-y-1">
+                <p className="num font-display text-[2.3rem] font-extrabold leading-none tracking-tight" data-testid="adaptive-value">
+                  {formatEnergy(adaptive.kj, unit)}
+                </p>
+                <p className="muted pb-1 text-xs font-bold">estimated daily maintenance</p>
+              </div>
+              <p className="muted mt-2.5 text-[0.86rem] font-medium leading-relaxed">
+                From {adaptive.loggedDays} logged days and your smoothed weight trend over {adaptive.windowDays} days
+                {" "}({adaptive.weightRateKgPerWeek > 0 ? "+" : ""}
+                {adaptive.weightRateKgPerWeek.toFixed(2)} kg/week while averaging {formatEnergy(adaptive.avgIntakeKj, unit)} a day).
+                {Math.abs(energyGap) > 750
+                  ? energyGap < 0
+                    ? ` Your current target sits about ${formatEnergy(Math.abs(energyGap), unit)} under that — a real, gentle deficit.`
+                    : ` Your current target sits about ${formatEnergy(Math.abs(energyGap), unit)} above that.`
+                  : " Your current target is right around maintenance."}
+              </p>
+              <p className="muted mt-2 text-[11px] font-semibold leading-relaxed">
+                A smarter estimate than any calculator — it uses how your weight actually responded. Not medical advice; water weight and hormones add noise.
+              </p>
+            </>
+          ) : (
+            <p className="muted mt-3 text-[0.86rem] font-medium leading-relaxed">
+              Log food on at least 5 days and add a couple of weigh-ins over 10+ days, and Kiff works out the energy your body actually maintains — free, on-device, no subscription. Right now it has{" "}
+              <strong>{loggedDays.length} logged day{loggedDays.length === 1 ? "" : "s"}</strong> and <strong>{wStats.count} weigh-in{wStats.count === 1 ? "" : "s"}</strong>.
+            </p>
+          )}
+        </section>
+
+        <section className="card p-4 sm:p-5" aria-label="This week in Kiff" data-testid="weekly-digest">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="kicker">Last 7 days</p>
+              <h2 className="mt-0.5 flex items-center gap-2 font-display text-[1.02rem] font-extrabold leading-tight">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-line/75 bg-[#ffe6b0] text-[#17130f]" aria-hidden>
+                  <TrendingUp size={16} />
+                </span>
+                This week in Kiff
+              </h2>
+            </div>
+            <ShareProgressButton className="btn-sm" />
+          </div>
+          <dl className="mt-3.5 grid grid-cols-2 gap-2.5">
+            <div className="glass-soft rounded-2xl border border-line/60 px-3 py-2.5">
+              <dt className="muted text-[10.5px] font-extrabold uppercase tracking-[0.1em]">Days logged</dt>
+              <dd className="num mt-0.5 font-display text-xl font-extrabold">{digest.loggedDays}<span className="text-sm font-bold text-muted">/7</span></dd>
+            </div>
+            <div className="glass-soft rounded-2xl border border-line/60 px-3 py-2.5">
+              <dt className="muted text-[10.5px] font-extrabold uppercase tracking-[0.1em]">Avg energy</dt>
+              <dd className="num mt-0.5 font-display text-xl font-extrabold">
+                {digest.avgEnergyKj > 0 ? formatEnergy(digest.avgEnergyKj, unit, { withUnit: false }) : "—"}
+                {digest.avgEnergyKj > 0 ? <span className="ml-1 text-xs font-bold text-muted">{unit}</span> : null}
+              </dd>
+            </div>
+            <div className="glass-soft rounded-2xl border border-line/60 px-3 py-2.5">
+              <dt className="muted text-[10.5px] font-extrabold uppercase tracking-[0.1em]">Water goal</dt>
+              <dd className="num mt-0.5 font-display text-xl font-extrabold">{digest.waterGoalDays}<span className="text-sm font-bold text-muted">/7</span></dd>
+            </div>
+            <div className="glass-soft rounded-2xl border border-line/60 px-3 py-2.5">
+              <dt className="muted text-[10.5px] font-extrabold uppercase tracking-[0.1em]">
+                {digest.avgSys && digest.avgDia ? "BP avg" : "Weight change"}
+              </dt>
+              <dd className="num mt-0.5 font-display text-xl font-extrabold">
+                {digest.avgSys && digest.avgDia
+                  ? `${digest.avgSys}/${digest.avgDia}`
+                  : digest.weightDeltaKg !== null
+                    ? `${digest.weightDeltaKg > 0 ? "+" : ""}${digest.weightDeltaKg.toFixed(1)} kg`
+                    : "—"}
+              </dd>
+            </div>
+          </dl>
+          <p className="muted mt-2.5 text-[11.5px] font-semibold">
+            {digest.topFood
+              ? `Most-logged food: ${digest.topFood.name} (${digest.topFood.count}×). `
+              : "Log a few meals and your week takes shape here. "}
+            Share it as a clean PNG card — no ads, no watermark spam, just your week.
+          </p>
+        </section>
+      </div>
+
       <div className="stagger space-y-4">
         {/* -------------------------------- Energy -------------------------------- */}
         <section className="card p-4 sm:p-5" aria-label="Energy trend">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 font-display text-lg font-extrabold leading-tight">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-line bg-tomato text-[#17130f]" aria-hidden>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-line/75 bg-tomato text-[#17130f] shadow-[inset_0_1px_0_0_var(--glass-hi)]" aria-hidden>
                   <Utensils size={16} />
                 </span>
                 Energy
@@ -150,7 +264,7 @@ export default function TrendsPage() {
           </div>
           <EnergyBars data={energyDays} targetKj={targets.energyKj} unit={unit} />
           {loggedDays.length > 0 ? (
-            <div className="mt-4 grid gap-2.5 border-t-2 border-dashed border-line/20 pt-3 sm:grid-cols-3">
+            <div className="mt-4 grid gap-2.5 border-t border-dashed border-line/20 pt-3 sm:grid-cols-3">
               <MacroBar label="Avg protein" value={avgProtein} target={targets.proteinG} color="#ff5a36" />
               <MacroBar label="Avg carbs" value={avgCarbs} target={targets.carbsG} color="#ffc83d" />
               <MacroBar label="Avg fat" value={avgFat} target={targets.fatG} color="#6c4cf1" />
@@ -179,7 +293,7 @@ export default function TrendsPage() {
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 font-display text-lg font-extrabold leading-tight">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-line bg-ocean text-[#17130f]" aria-hidden>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-line/75 bg-ocean text-[#17130f] shadow-[inset_0_1px_0_0_var(--glass-hi)]" aria-hidden>
                   <Droplets size={16} />
                 </span>
                 Water
@@ -210,7 +324,7 @@ export default function TrendsPage() {
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 font-display text-lg font-extrabold leading-tight">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-line bg-bunny text-[#17130f]" aria-hidden>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-line/75 bg-bunny text-[#17130f] shadow-[inset_0_1px_0_0_var(--glass-hi)]" aria-hidden>
                   <Scale size={16} />
                 </span>
                 Weight
@@ -257,7 +371,7 @@ export default function TrendsPage() {
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 font-display text-lg font-extrabold leading-tight">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-line bg-tomato text-[#17130f]" aria-hidden>
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-line/75 bg-tomato text-[#17130f] shadow-[inset_0_1px_0_0_var(--glass-hi)]" aria-hidden>
                   <HeartPulse size={16} />
                 </span>
                 Blood pressure

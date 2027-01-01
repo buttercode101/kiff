@@ -45,7 +45,7 @@ const CLINIC_OPTIONS: { value: ClinicRange; label: string }[] = [
   { value: "all", label: "Everything" },
 ];
 
-const FX = "border-2 border-[#17130f] bg-card text-[#17130f]";
+const FX = "border border-line bg-card text-[#17130f]";
 
 export default function BpPage() {
   const bps = useKiff((s) => s.data.bps);
@@ -298,9 +298,9 @@ export default function BpPage() {
       />
 
       {urgentLatest ? (
-        <div role="alert" className="card mb-4 border-[#17130f] bg-[#ff5a36] p-4 text-[#17130f]" data-testid="bp-urgent-banner">
+        <div role="alert" className="card mb-4 border-line bg-[#ff5a36] p-4 text-[#17130f]" data-testid="bp-urgent-banner">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl border-2 border-[#17130f] bg-[#fff6e9]">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-line bg-[#fff6e9]">
               <AlertTriangle size={22} />
             </span>
             <div>
@@ -460,7 +460,7 @@ export default function BpPage() {
               {/* Live category preview */}
               {preview ? (
                 <div
-                  className={`rounded-2xl border-2 border-[#17130f] p-3 text-[#17130f] ${FX} ${
+                  className={`rounded-2xl border border-line p-3 text-[#17130f] ${FX} ${
                     preview.tone === "danger" ? "!bg-[#ff5a36]" : preview.tone === "warn" ? "!bg-[#ff9d3d]" : preview.tone === "mild" ? "!bg-[#ffc83d]" : preview.tone === "good" ? "!bg-[#2ba45f]" : "!bg-[#7cc8ff]"
                   }`}
                   aria-live="polite"
@@ -477,7 +477,7 @@ export default function BpPage() {
               {error ? <ErrorNote>{error}</ErrorNote> : null}
 
               {justSaved ? (
-                <div className="rounded-2xl border-2 border-[#17130f] bg-[#d8f3e3] p-3 text-[#14532d]" role="status" data-testid="bp-saved-note">
+                <div className="rounded-2xl border border-line bg-[#d8f3e3] p-3 text-[#14532d]" role="status" data-testid="bp-saved-note">
                   <p className="text-sm font-extrabold">
                     Saved {justSaved.systolic}/{justSaved.diastolic} mmHg
                     {justSaved.pulse ? ` · pulse ${justSaved.pulse}` : ""} — {classifyBp(justSaved.systolic, justSaved.diastolic).label}.
@@ -571,9 +571,9 @@ export default function BpPage() {
 
       {/* ------------------------------- Clinic pack ------------------------------- */}
       <section id="clinic-pack" className="card mt-4 scroll-mt-4 overflow-hidden" aria-label="Clinic pack export">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-line bg-[#ffc83d] px-4 py-3 text-[#17130f]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/40 bg-[#ffc83d] px-4 py-3 text-[#17130f]">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#17130f] bg-[#fff6e9]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-[#fff6e9]">
               <FileText size={18} />
             </span>
             <div>
@@ -581,7 +581,7 @@ export default function BpPage() {
               <p className="text-xs font-bold">A tidy PDF or CSV your health worker can actually read.</p>
             </div>
           </div>
-          <span className="chip border-[#17130f] bg-[#fff6e9] text-[#17130f]">
+          <span className="chip border-line bg-[#fff6e9] text-[#17130f]">
             <ShieldCheck size={13} /> {clinicEntries.length} reading{clinicEntries.length === 1 ? "" : "s"} ready
           </span>
         </div>
@@ -662,7 +662,7 @@ export default function BpPage() {
             ) : null}
           </div>
 
-          <div className="rounded-2xl border-2 border-dashed border-line/50 bg-paper p-4">
+          <div className="rounded-2xl border border-dashed border-line/50 bg-paper p-4">
             <p className="label">What&apos;s inside the PDF</p>
             <ul className="space-y-1.5 text-sm font-semibold">
               <li>• Your name, date range, and how many readings are included</li>
@@ -682,18 +682,18 @@ export default function BpPage() {
 
       {/* --------------------------------- History -------------------------------- */}
       <section className="card mt-4 overflow-hidden" aria-label="Reading history">
-        <div className="flex items-center justify-between gap-2 border-b-2 border-line px-4 py-3">
+        <div className="flex items-center justify-between gap-2 border-b border-line/40 px-4 py-3">
           <h2 className="font-display text-lg font-extrabold">Reading diary</h2>
           <span className="chip">{live.length} total</span>
         </div>
         {live.length === 0 ? (
           <div className="p-4">
-            <EmptyState emoji="🫀" title="No readings yet">
+            <EmptyState icon={<HeartPulse size={24} />} title="No readings yet">
               Log the top number, bottom number and pulse above. One reading is a data point — the diary is the plot.
             </EmptyState>
           </div>
         ) : (
-          <ul className="divide-y-2 divide-dashed divide-line/20">
+          <ul className="divide-y divide-line/15">
             {live.slice(0, 60).map((b) => {
               const cat = classifyBp(b.systolic, b.diastolic);
               return (
@@ -719,7 +719,7 @@ export default function BpPage() {
                         {b.note ? ` · ${b.note}` : ""}
                       </p>
                       {cat.urgent ? (
-                        <p className="mt-1 rounded-lg border-2 border-[#17130f] bg-[#ffe3db] px-2 py-1 text-xs font-bold text-[#8a1c05]">
+                        <p className="mt-1 rounded-lg border border-line bg-[#ffe3db] px-2 py-1 text-xs font-bold text-[#8a1c05]">
                           Very high — recheck after 5 minutes. Seek urgent help if it stays high or you feel unwell.
                         </p>
                       ) : null}
@@ -775,7 +775,7 @@ export default function BpPage() {
           </ul>
         )}
         {live.length > 60 ? (
-          <p className="muted border-t-2 border-dashed border-line/20 px-4 py-2.5 text-center text-xs font-semibold">
+          <p className="muted border-t border-dashed border-line/25 px-4 py-2.5 text-center text-xs font-semibold">
             Showing the latest 60 of {live.length} readings. Exports include everything in the chosen range.
           </p>
         ) : null}

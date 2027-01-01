@@ -19,7 +19,7 @@ function Block({
   return (
     <section className="card p-4 sm:p-5">
       <h2 className="flex items-center gap-2.5 font-display text-xl font-extrabold leading-tight">
-        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl border-2 border-line bg-card" aria-hidden>
+        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl border border-line/70 bg-card" aria-hidden>
           {icon}
         </span>
         {title}
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
         </Block>
 
         <Block icon={<ShieldCheck size={19} />} title="What Kiff stores, and why">
-          <div className="overflow-x-auto rounded-2xl border-2 border-line">
+          <div className="overflow-x-auto rounded-2xl border border-line/70">
             <table className="w-full min-w-[520px] border-collapse text-left text-sm">
               <thead className="bg-chip text-xs font-extrabold uppercase tracking-wider text-ink">
                 <tr>
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
                   <th className="px-3 py-2.5">Why</th>
                 </tr>
               </thead>
-              <tbody className="divide-y-2 divide-dashed divide-line/20 font-medium">
+              <tbody className="divide-y divide-line/15 font-medium">
                 <tr>
                   <td className="px-3 py-2.5 font-bold text-ink">Food, weight, BP, water logs; targets; custom foods; favourites; unlock flags</td>
                   <td className="px-3 py-2.5">This device (IndexedDB)</td>

@@ -152,6 +152,43 @@ try {
     return t.replace(/\s+/g, " ");
   });
 
+  // ------------------------------------------------------------------ Killer features
+  await step("Today: Kiff Quick Log parses a SA phrase and logs it", async () => {
+    const input = page.getByTestId("quick-log-input");
+    await input.fill("2 eggs and brown bread");
+    await page.getByTestId("quick-log-preview").waitFor();
+    const preview = await page.getByTestId("quick-log-preview").innerText();
+    assert(/egg/i.test(preview) && /bread/i.test(preview), `preview missed items: ${preview.replace(/\s+/g, " ")}`);
+    await page.getByTestId("quick-log-confirm").click();
+    await input.waitFor();
+    await page.waitForFunction(() => {
+      const el = document.querySelector('[data-testid="quick-log-preview"]');
+      return !el || !el.textContent?.includes("egg");
+    });
+    await go("/food");
+    const logs = await page.getByTestId("log-item").allInnerTexts();
+    assert(logs.some((l) => /egg|bread/i.test(l)), `quick log not in diary: ${logs.join(" | ")}`);
+    return `${logs.length} log(s) from one sentence`;
+  });
+
+  await step("Today: Plate balance + Kiff Coach cards render", async () => {
+    await go("/");
+    const plate = page.getByTestId("plate-balance");
+    await plate.scrollIntoViewIfNeeded();
+    assert(await plate.isVisible(), "plate balance card missing");
+    const score = await page.getByTestId("plate-score").innerText();
+    assert(/\d+%/.test(score), `plate score not a %: ${score}`);
+    for (const key of ["veg", "starch", "protein", "dairy", "extras"]) {
+      assert((await page.getByTestId(`plate-${key}`).count()) === 1, `plate row ${key} missing`);
+    }
+    const coach = page.getByTestId("coach-insights");
+    await coach.scrollIntoViewIfNeeded();
+    assert(await coach.isVisible(), "coach insights missing");
+    const cards = await coach.locator('article[data-testid^="coach-"]').count();
+    assert(cards >= 1, `expected coach insight cards, got ${cards}`);
+    return `plate ${score}, ${cards} coach card(s)`;
+  });
+
   // ------------------------------------------------------------------ Food: search + add
   await step("Food: search a SA staple, pick portion, add to diary", async () => {
     await nav("Food");
@@ -342,6 +379,37 @@ try {
     assert(/Avg energy/i.test(body) && /Water/i.test(body) && /142\/91/.test(body), "trend summary content missing");
     await shot("07-trends");
     return "all sections + 30-day switch";
+  });
+
+  await step("Trends: adaptive maintenance, weekly digest and shareable PNG card", async () => {
+    await go("/trends");
+    const adaptive = page.getByTestId("adaptive-maintenance");
+    await adaptive.scrollIntoViewIfNeeded();
+    assert(await adaptive.isVisible(), "adaptive maintenance card missing");
+    let adaptiveText;
+    if (await page.getByTestId("adaptive-confidence").count()) {
+      const conf = (await page.getByTestId("adaptive-confidence").innerText()).trim();
+      const val = (await page.getByTestId("adaptive-value").innerText()).trim();
+      assert(conf.length > 0 && val.length > 0, `adaptive card empty: ${conf} / ${val}`);
+      adaptiveText = `${conf} → ${val}`;
+    } else {
+      const copy = await adaptive.innerText();
+      assert(/logged day/i.test(copy) && /weigh-in/i.test(copy), "adaptive card shows neither an estimate nor the 'what it needs' copy");
+      adaptiveText = "explains what it needs";
+    }
+    const digest = page.getByTestId("weekly-digest");
+    await digest.scrollIntoViewIfNeeded();
+    assert(await digest.isVisible(), "weekly digest card missing");
+    assert(/days logged/i.test(await digest.innerText()), "digest tiles missing");
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 15_000 }),
+      page.getByTestId("share-progress").first().click(),
+    ]);
+    const name = download.suggestedFilename();
+    assert(/\.png$/i.test(name), `share card not a PNG: ${name}`);
+    const file = await download.path();
+    assert(file && statSync(file).size > 8_000, "share card PNG looks empty");
+    return `${adaptiveText}, card ${Math.round(statSync(file).size / 1024)} KB`;
   });
 
   // ------------------------------------------------------------------ Settings
@@ -580,7 +648,8 @@ try {
     assert(manifestHref, "manifest not linked");
     const manifest = await (await fetch(`${base}/manifest.webmanifest`)).json();
     assert(manifest.name.includes("Kiff") && manifest.icons.length >= 3 && manifest.display === "standalone", "manifest malformed");
-    return `SW active=${sw.active}, manifest ${manifest.icons.length} icons`;
+    assert(Array.isArray(manifest.shortcuts) && manifest.shortcuts.length >= 5, "manifest shortcuts missing");
+    return `SW active=${sw.active}, manifest ${manifest.icons.length} icons, ${manifest.shortcuts.length} shortcuts`;
   });
 
   await step("Offline: cached pages still load and log data, then syncs on reconnect", async () => {

@@ -30,11 +30,14 @@ Kiff is a South African health tracker for food, weight, blood pressure and wate
 | Area | What you get |
 |---|---|
 | **Food & macros** | ~146 South African foods (pap, phutu, wors, bunny chow, kota, gatsby, biltong, chakalaka, koeksisters, rooibos, mielies, Woolworths / Checkers / Pick n Pay staples), **kilojoules by default** with a one-tap kcal toggle, meal diary, quick add, custom foods, favourites, barcode lookup (camera where supported + manual digits, local codes + Open Food Facts proxy) and a plate builder as a no-black-box "photo assist". |
+| **Kiff Quick Log** | Type or say a sentence the way you'd tell a friend — "2 boerie rolls and a Coke", "pap and wors", "1 cup rooibos with milk" — and an on-device parser splits quantities, SA portions, aliases and fuzzy matches into diary entries (with a preview you can edit or remove before logging). Nothing leaves the phone; optional voice input uses the browser's Web Speech API where available. |
+| **SA Plate Balance** | A live score of the day's plates against the South African Food-Based Dietary Guidelines (5 veg & fruit, 6 starch, 3 protein, 2 dairy, extras kept in check — extras are counted, never banned). Shows a donut, per-group progress and one gentle next-step nudge. |
+| **Kiff Coach** | Private, rules-based, non-shaming insights computed on-device from your last 7 days: logging rhythm, protein, water, 7-day home-BP average and weight trend. No AI bill, no cloud, no "you failed". |
 | **Weight** | Quick weigh-in, edit/delete, trend chart with an EWMA-smoothed line across 30/90/365/all ranges, goal weight line, kg/week pace and CSV export. |
 | **Blood pressure** | Systolic/diastolic/pulse diary, auto-advance inputs, live home-BP category preview, urgent-high and low prompts, medication flag, 14/30/90-day stats and chart, and a **clinic pack**: one-page PDF built on-device (with server fallback) plus clinic-friendly CSV. |
 | **Water** | Tap-a-cup logging (200/250/500/750 ml + custom), 7-day bars, streak, undo, and a giant tank you can **hold for ~1 second to lock for tiny hands** (and hold again to unlock). |
-| **Today** | One dashboard for energy ring, macros, water, weight and latest/7-day BP, today's plates and the arcade. |
-| **Trends** | 7/14/30-day view of energy + average macros, water vs goal, weight trend and BP averages/high readings. |
+| **Today** | One glass dashboard for the energy ring, macros, Quick Log, water, weight, BP, today's plates, Plate Balance, Kiff Coach and the arcade. |
+| **Trends** | 7/14/30-day view of energy + average macros, water vs goal, weight trend and BP averages/high readings; plus **Adaptive maintenance** (learns your real maintenance energy from logged days + weight response, free and on-device, with an honest "what it needs" state), **This week in Kiff** digest and a **shareable 1080×1350 PNG progress card** (Web Share with download fallback, no watermark). |
 | **Exports & backups** | Clinic PDF, CSV for food/weight/BP/water (UTF-8 BOM, formula-injection safe), full JSON backup with merge or replace import. |
 | **Optional account** | Email + password (scrypt) account for cloud backup and cross-device sync. Guest mode is the default and is never crippled. |
 
@@ -47,10 +50,10 @@ Kiff is a South African health tracker for food, weight, blood pressure and wate
 
 ### Personality (on purpose)
 
-- Neo-brutalist sticker cards, hard ink shadows and a SA-inspired palette (tomato, mielie yellow, ocean teal, bunny purple, koeksister pink) with a first-class dark mode — now layered with a 2027 glass system: a fixed drifting aurora backdrop in the SA palette, frosted chrome on the header/sidebar/bottom nav and modals (`backdrop-filter` blur, with an opaque fallback where unsupported), translucent cards with an inset glass highlight, and an energy ring that tilts in 3D with the pointer, counts up and softly glows. Mid-range phones get the same look without per-card blur so frames stay smooth.
-- Motion with intent: spring page transitions, staggered card entrances, SVG chart paths that draw themselves in, animated energy/water bars, and pop/splash micro-feedback. Everything is transform/opacity-driven and the whole motion layer shuts off under `prefers-reduced-motion: reduce`.
+- **Liquid glass, SA flavour.** A fixed drifting aurora backdrop in the SA palette (tomato, mielie yellow, ocean teal, bunny purple, koeksister pink) with a fine grain sits behind warm frosted panels: 18–30 px backdrop blur, translucent gradient fills, white specular rims, soft layered shadows and no heavy ink outlines. Chrome (floating header pill, desktop sidebar, bottom dock, bottom sheets, toasts) is the thickest frosted glass; cards and inputs are lighter so text stays crisp on mid-range Android. Forced dark mode gets a smoked-glass palette with a cool rim. There is an opaque fallback via `@supports not (backdrop-filter)` and a full `prefers-reduced-transparency` path. All UI glyphs are self-hosted Lucide icons (no emoji-font tofu on Android or Linux), and the arrangement stays intentionally playful rather than sterile-corporate.
+- Motion with intent: spring page transitions, staggered card entrances, SVG chart paths that draw themselves in, animated energy/water bars, count-up numbers, pointer-tilt hero ring, sheen sweep on primary buttons and pop/splash micro-feedback. Everything is transform/opacity-driven and the whole motion layer shuts off under `prefers-reduced-motion: reduce`.
 - Copy that talks like a person: no shame, no "good/bad" foods, no streak guilt, no sterile wellness voice.
-- Micro-interactions: soft pops and splashes (mutable), confetti when you hit a goal, and hidden games for when you need to go a bit crazy — **Ring Toss** (hold the energy ring on Today), **Water Hoops** (unlocked on your first water goal) and **Little Fishy** (hatched after a 7-day water-goal streak).
+- Micro-interactions: soft pops and splashes (mutable), confetti when you hit a goal, and hidden games for when you need to go a bit crazy — **Ring Toss** (hold the energy ring on Today), **Water Hoops** (unlocked on your first water goal) and **Little Fishy** (hatched after a 7-day water-goal streak). A shareable weekly progress card can be saved or shared as a clean PNG.
 - **No ads, no premium tier, no coins, no "watch a video to continue", no selling data.** The business model is that there isn't one.
 
 ---
@@ -129,7 +132,7 @@ The server handles Postgres JSONB being returned as an object or a JSON string (
 
 - `public/sw.js`: precaches the offline page, manifest and icons; cache-first for `/_next/static`, fonts and icons; network-first with cache fallback for navigations and RSC payloads; never caches `/api/*` or non-GET requests.
 - When offline, `AppShell` converts `<Link>` taps into full navigations so the service worker can answer with cached HTML. A visible "Offline" chip and banner confirm that logging still works; sync catches up on reconnect.
-- `public/manifest.webmanifest` with icons, theme colour, app shortcuts (Food, BP, Water) and standalone display; `src/app/icon.png` favicon; `public/offline.html` fallback.
+- `public/manifest.webmanifest` with icons, theme colour, five app shortcuts (Food, Quick log, Blood pressure, Water, Trends) and standalone display; `src/app/icon.png` favicon; `public/offline.html` fallback.
 
 ### Exports
 
@@ -166,7 +169,7 @@ npm run start
 | `npm run build` / `npm run start` | Production build / server |
 | `npm run lint` | ESLint (flat config, Next + React Compiler rules) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest unit tests (71 tests, 7 files) |
+| `npm test` | Vitest unit tests (86 tests, 8 files) |
 | `npm run test:e2e` | Playwright-core E2E against a production build (see below) |
 | `npm run test:responsive` | Layout audit: every page at 320→1440 px, flags overflow and tiny touch targets |
 | `npm run db:migrate` | Create the two Postgres tables (optional; the app also creates them lazily) |
@@ -178,19 +181,20 @@ npm run start
 
 ```bash
 npm run build
-node scripts/e2e.mjs                 # guest mode: 24 checks
+node scripts/e2e.mjs                 # guest mode: 27 checks
 # with cloud sync (any Postgres, e.g. local or Neon):
-DATABASE_URL="postgres://..." AUTH_SECRET="at-least-16-chars-long" node scripts/e2e.mjs   # 27 checks
+DATABASE_URL="postgres://..." AUTH_SECRET="at-least-16-chars-long" node scripts/e2e.mjs   # 30 checks
 ```
 
 What it actually exercises (mobile viewport 390×844, touch, `en-ZA`, Africa/Johannesburg):
 
 - Onboarding with kJ default, guest entry.
-- Today quick water, food search/add (wors), quick add + delete, weigh-in, BP validation + save, category preview.
+- Today quick water, **Kiff Quick Log** parsing "2 eggs and brown bread" into diary entries, **SA Plate Balance** score + all five groups, and **Kiff Coach** cards.
+- Food search/add (wors), quick add + delete, weigh-in, BP validation + save, category preview.
 - Clinic PDF and CSV downloads validated by file contents/size; weight and food/water CSV exports.
 - Water cups, **hold-to-lock** (900 ms) blocking cups, hold-to-unlock, goal celebration, Water Hoops unlock and gameplay.
-- Trends sections and range switching; settings name/targets validation, kJ↔kcal round-trip, dark mode, JSON backup export, idempotent merge import.
-- Reload persistence from IndexedDB; PWA service worker + manifest; offline navigation, offline logging and offline reload; desktop layout.
+- Trends sections and range switching; **Adaptive maintenance** (estimate or honest "what it needs" state), **weekly digest** tiles and a real **shareable PNG card** download (>8 KB); settings name/targets validation, kJ↔kcal round-trip, dark mode, JSON backup export, idempotent merge import.
+- Reload persistence from IndexedDB; PWA service worker + manifest + **5 app shortcuts**; offline navigation, offline logging and offline reload; desktop layout.
 - With cloud enabled: register with existing guest data, sync, sign out, **sign in on a fresh browser context and receive the logs + BP**, duplicate email rejection, sign in again, delete account (cloud + local wiped, old credentials rejected).
 - Fails if unexpected console/page errors occur (expected auth 4xx are filtered).
 
@@ -202,7 +206,7 @@ What it actually exercises (mobile viewport 390×844, touch, `en-ZA`, Africa/Joh
 E2E_BASE=http://127.0.0.1:3100 npm run test:responsive   # 56 route×size checks, 0 issues
 ```
 
-**Last verified results (1 Jan 2027, glass + motion release):** typecheck, lint and production build pass; unit tests **71/71 passed**; E2E **27/27 passed** with cloud sync enabled against a Postgres-wire-compatible server (PGlite over TCP) using the same `postgres` client and schema; responsive audit **56/56 passed** across all 8 routes × 7 widths; guest-mode E2E re-run against the live Vercel deployment after release.
+**Last verified results (1 Jan 2027, liquid-glass polish + new features):** typecheck, lint and production build pass; unit tests **86/86 passed** (8 files, including Quick Log parsing, plate balance, coach insights, digest and adaptive maintenance); E2E **30/30 passed** with cloud sync enabled against a Postgres-wire-compatible server (PGlite over TCP) using the same `postgres` client and schema; responsive audit **56/56 passed** across all 8 routes × 7 widths (320–1440 px, 0 overflow, 0 console errors); guest-mode E2E and the responsive audit re-run against the live Vercel deployment after release.
 
 ---
 
@@ -301,11 +305,13 @@ src/
     privacy/page.tsx      POPIA-minded privacy note
     api/                  auth, sync, barcode proxy, export fallback, health
     layout.tsx, globals.css, icon.png, not-found.tsx, error.tsx, loading.tsx
-  components/             AppShell, FoodPicker (+EditLogModal), charts, WaterTank, Games,
+  components/             AppShell, FoodPicker (+EditLogModal), features (Quick Log, Plate
+                          Balance, Coach, ShareProgressButton), icons, charts, WaterTank, Games,
                           Onboarding, Providers, ui, Toast, Confetti
   data/foods.ts           146-item South African food table + plate builder groups
   lib/                    store, types, db(idb), snapshot, merge, units, bp, trend,
-                          nutrition, food-search, csv, pdf, auth, server-db, date, sounds
+                          nutrition, food-search, quick-log, plate, insights, share-card,
+                          csv, pdf, auth, server-db, date, sounds
   public/                 manifest.webmanifest, sw.js, offline.html, icons, self-hosted woff2 fonts
 docs/
   RESEARCH.md             Pre-code research analysis with REA evidence IDs
@@ -313,7 +319,7 @@ docs/
 scripts/
   e2e.mjs                 Playwright-core end-to-end suite
   migrate.mjs             Optional Postgres schema creation
-tests/                    Vitest unit tests (units, bp, trend, nutrition, food-search, merge, csv/pdf)
+tests/                    Vitest unit tests (features, units, bp, trend, nutrition, food-search, merge, csv/pdf)
 ```
 
 ## Tech stack

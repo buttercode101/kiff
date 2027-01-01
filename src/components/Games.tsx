@@ -316,7 +316,7 @@ function RingToss({ water = false }: { water?: boolean }) {
         width={RW}
         height={RH}
         onPointerDown={onPointerDown}
-        className="mx-auto block h-auto w-full max-w-[400px] cursor-crosshair touch-none rounded-2xl border-2 border-[#17130f] shadow-[4px_4px_0_0_var(--shadow)]"
+        className="mx-auto block h-auto w-full max-w-[400px] cursor-crosshair touch-none rounded-2xl border border-line shadow-[0_10px_22px_-10px_var(--shadow-soft)]"
         aria-label="Ring toss game: tap to throw a ball through a moving hoop"
         data-testid="ring-toss-canvas"
       />
@@ -558,7 +558,7 @@ function LiftyFishy() {
         width={FW}
         height={FH}
         onPointerDown={onPointerDown}
-        className="mx-auto block h-auto w-full max-w-[400px] cursor-pointer touch-none rounded-2xl border-2 border-[#17130f] shadow-[4px_4px_0_0_var(--shadow)]"
+        className="mx-auto block h-auto w-full max-w-[400px] cursor-pointer touch-none rounded-2xl border border-line shadow-[0_10px_22px_-10px_var(--shadow-soft)]"
         aria-label="Little Fishy: tap to guide the fish"
         data-testid="fishy-canvas"
       />

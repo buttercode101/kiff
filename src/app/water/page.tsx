@@ -13,12 +13,13 @@ import WaterTank from "@/components/WaterTank";
 import { WaterBars } from "@/components/charts";
 import GameModal, { type GameKey } from "@/components/Games";
 import { PageHeader } from "@/components/ui";
+import { CupGlyph } from "@/components/icons";
 
-const CUPS: { ml: number; label: string; emoji: string; hint?: string }[] = [
-  { ml: 200, label: "200 ml", emoji: "🥃", hint: "small glass" },
-  { ml: 250, label: "250 ml", emoji: "🥛", hint: "glass" },
-  { ml: 500, label: "500 ml", emoji: "🍶", hint: "bottle" },
-  { ml: 750, label: "750 ml", emoji: "🫙", hint: "big bottle" },
+const CUPS: { ml: number; label: string; hint?: string }[] = [
+  { ml: 200, label: "200 ml", hint: "small glass" },
+  { ml: 250, label: "250 ml", hint: "glass" },
+  { ml: 500, label: "500 ml", hint: "bottle" },
+  { ml: 750, label: "750 ml", hint: "big bottle" },
 ];
 
 const HOLD_MS = 900;
@@ -223,11 +224,11 @@ export default function WaterPage() {
             {/* Hold progress */}
             {holding ? (
               <div className="pointer-events-none absolute inset-0 flex items-end justify-center rounded-[2rem] bg-[#17130f]/25 p-4" data-testid="water-hold-progress">
-                <div className="w-full max-w-[260px] rounded-2xl border-2 border-[#17130f] bg-[#fff6e9] px-3 py-2 text-center text-[#17130f] shadow-[3px_3px_0_0_#17130f]">
+                <div className="w-full max-w-[260px] rounded-2xl border border-line bg-[#fff6e9] px-3 py-2 text-center text-[#17130f] shadow-[0_12px_26px_-10px_rgba(23,19,15,0.4)]">
                   <p className="text-xs font-extrabold uppercase tracking-wider">
                     {locked ? "Keep holding to unlock…" : "Keep holding to lock…"}
                   </p>
-                  <div className="mt-1.5 h-3 overflow-hidden rounded-full border-2 border-[#17130f] bg-[#f4e4cd]">
+                  <div className="mt-1.5 h-3 overflow-hidden rounded-full border border-line bg-[#f4e4cd]">
                     <div className="hold-fill h-full bg-[#ff5a36]" style={{ width: `${Math.round(holdProgress * 100)}%` }} />
                   </div>
                 </div>
@@ -268,9 +269,7 @@ export default function WaterPage() {
                   data-testid={`water-cup-${c.ml}`}
                   aria-label={`Add ${c.label} (${c.hint})`}
                 >
-                  <span className="text-xl" aria-hidden>
-                    {c.emoji}
-                  </span>
+                  <CupGlyph ml={c.ml} size={22} className="text-ocean-deep dark:text-sky" />
                   <span className="text-sm leading-none">{c.label}</span>
                   <span className="muted text-[10px] font-bold uppercase tracking-wide">{c.hint}</span>
                 </button>
@@ -304,18 +303,18 @@ export default function WaterPage() {
                 </button>
               </form>
             ) : (
-              <p className="muted mt-3 rounded-xl border-2 border-dashed border-line/40 px-3 py-2 text-center text-xs font-bold">
+              <p className="muted mt-3 rounded-xl border border-dashed border-line/40 px-3 py-2 text-center text-xs font-bold">
                 Logging is paused while the tank is locked. Hold the glass to unlock.
               </p>
             )}
             {customError ? (
-              <p role="alert" className="mt-2 rounded-xl border-2 border-[#e8431f] bg-[#ffe3db] px-3 py-1.5 text-xs font-semibold text-[#8a1c05]">
+              <p role="alert" className="mt-2 rounded-xl border border-[#e8431f] bg-[#ffe3db] px-3 py-1.5 text-xs font-semibold text-[#8a1c05]">
                 {customError}
               </p>
             ) : null}
 
             {ratio >= 1 ? (
-              <p className="mt-3 rounded-xl border-2 border-[#17130f] bg-[#d8f3e3] px-3 py-2 text-center text-sm font-extrabold text-[#14532d]" role="status">
+              <p className="mt-3 rounded-xl border border-line bg-[#d8f3e3] px-3 py-2 text-center text-sm font-extrabold text-[#14532d]" role="status">
                 Goal hit for today — {formatMl(total)}. Lekker. Extra sips still count.
               </p>
             ) : ratio >= 0.75 ? (
@@ -330,7 +329,7 @@ export default function WaterPage() {
         <div className="min-w-0 space-y-4">
           {/* Today's sips */}
           <section className="card overflow-hidden" aria-label="Today's water log">
-            <div className="flex items-center justify-between gap-2 border-b-2 border-line px-4 py-3">
+            <div className="flex items-center justify-between gap-2 border-b border-line/40 px-4 py-3">
               <h2 className="font-display text-base font-extrabold">Today&apos;s sips</h2>
               <span className="chip">{todayLogs.length} log{todayLogs.length === 1 ? "" : "s"}</span>
             </div>
@@ -339,11 +338,11 @@ export default function WaterPage() {
                 Nothing yet. Tap a cup or the glass of water in your hand right now. We&apos;ll wait.
               </p>
             ) : (
-              <ul className="max-h-56 divide-y-2 divide-dashed divide-line/20 overflow-y-auto">
+              <ul className="max-h-56 divide-y divide-line/15 overflow-y-auto">
                 {todayLogs.map((w) => (
                   <li key={w.id} className="flex items-center justify-between gap-2 px-4 py-2" data-testid="water-log-item">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-xl border-2 border-line bg-[#c9edff] text-[#17130f]" aria-hidden>
+                      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-xl border border-line/70 bg-[#c9edff] text-[#17130f]" aria-hidden>
                         💧
                       </span>
                       <div className="min-w-0">
@@ -388,15 +387,15 @@ export default function WaterPage() {
 
           {/* Arcade / unlocks */}
           <section className="card overflow-hidden" aria-label="Water rewards">
-            <div className="flex items-center justify-between gap-2 border-b-2 border-line bg-[#ffc83d] px-4 py-3 text-[#17130f]">
+            <div className="flex items-center justify-between gap-2 border-b border-line/40 bg-[#ffc83d] px-4 py-3 text-[#17130f]">
               <h2 className="flex items-center gap-2 font-display text-base font-extrabold">
                 <Gamepad2 size={18} /> Sip-powered arcade
               </h2>
-              <span className="chip border-[#17130f] bg-[#fff6e9] text-[#17130f]">No ads, no coins</span>
+              <span className="chip border-line bg-[#fff6e9] text-[#17130f]">No ads, no coins</span>
             </div>
             <div className="space-y-3 p-4">
               {/* Water Hoops */}
-              <div className={`rounded-2xl border-2 border-line p-3 ${unlock.waterHoops ? "bg-paper" : "bg-chip/50"}`} data-testid="water-hoops-card">
+              <div className={`rounded-2xl border border-line/70 p-3 ${unlock.waterHoops ? "bg-paper" : "bg-chip/50"}`} data-testid="water-hoops-card">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-display font-extrabold">
@@ -421,7 +420,7 @@ export default function WaterPage() {
                   </button>
                 </div>
                 {!unlock.waterHoops ? (
-                  <div className="mt-2 h-3 overflow-hidden rounded-full border-2 border-line bg-paper">
+                  <div className="mt-2 h-3 overflow-hidden rounded-full border border-line/70 bg-paper">
                     <div
                       className="h-full rounded-full bg-ocean transition-[width] duration-500"
                       style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }}
@@ -431,7 +430,7 @@ export default function WaterPage() {
               </div>
 
               {/* Little Fishy */}
-              <div className={`rounded-2xl border-2 border-line p-3 ${unlock.littleFishy ? "bg-paper" : "bg-chip/50"}`} data-testid="fishy-card">
+              <div className={`rounded-2xl border border-line/70 p-3 ${unlock.littleFishy ? "bg-paper" : "bg-chip/50"}`} data-testid="fishy-card">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-display font-extrabold">
@@ -465,7 +464,7 @@ export default function WaterPage() {
                       {Array.from({ length: 7 }, (_, i) => (
                         <span
                           key={i}
-                          className={`h-3 flex-1 rounded-full border-2 border-line ${
+                          className={`h-3 flex-1 rounded-full border border-line/70 ${
                             i < fishyStreak ? "bg-[#ff7bac]" : "bg-paper"
                           }`}
                         />

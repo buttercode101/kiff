@@ -71,7 +71,7 @@ export default function Confetti() {
       <div className="absolute inset-x-0 top-20 flex justify-center px-4 sm:top-8">
         <button
           onClick={clear}
-          className="pointer-events-auto animate-pop rounded-2xl border-2 border-[#17130f] bg-[#ffc83d] px-5 py-3 text-center font-display text-lg font-extrabold text-[#17130f] shadow-[5px_5px_0_0_#17130f]"
+          className="pointer-events-auto animate-pop rounded-2xl border border-line bg-[#ffc83d] px-5 py-3 text-center font-display text-lg font-extrabold text-[#17130f] shadow-[0_16px_34px_-12px_rgba(23,19,15,0.45)]"
         >
           {celebration}
         </button>

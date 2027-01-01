@@ -8,12 +8,13 @@ import { todayISO } from "@/lib/date";
 import { formatEnergy, formatMl, groupNumber } from "@/lib/units";
 import { playGoal } from "@/lib/sounds";
 import { ErrorNote, Segmented } from "./ui";
+import { GoalGlyph } from "./icons";
 
-const GOALS: { value: "just" | "lose" | "maintain" | "gain"; label: string; hint: string; emoji: string }[] = [
-  { value: "just", label: "Just track", hint: "No target pressure. Poke around first.", emoji: "👀" },
-  { value: "lose", label: "Lose some", hint: "A gentle deficit, floored at your BMR.", emoji: "📉" },
-  { value: "maintain", label: "Stay steady", hint: "Roughly what you burn.", emoji: "⚖️" },
-  { value: "gain", label: "Gain some", hint: "A small surplus to build with.", emoji: "📈" },
+const GOALS: { value: "just" | "lose" | "maintain" | "gain"; label: string; hint: string }[] = [
+  { value: "just", label: "Just track", hint: "No target pressure. Poke around first." },
+  { value: "lose", label: "Lose some", hint: "A gentle deficit, floored at your BMR." },
+  { value: "maintain", label: "Stay steady", hint: "Roughly what you burn." },
+  { value: "gain", label: "Gain some", hint: "A small surplus to build with." },
 ];
 
 export default function Onboarding() {
@@ -140,15 +141,13 @@ export default function Onboarding() {
                         setGoal(g.value);
                         setError(null);
                       }}
-                      className={`rounded-2xl border-2 p-3 text-left transition ${
+                      className={`rounded-2xl border p-3 text-left transition ${
                         active
-                          ? "border-[#17130f] bg-[#ffc83d] text-[#17130f] shadow-[3px_3px_0_0_#17130f]"
+                          ? "border-line bg-[#ffc83d] text-[#17130f] shadow-[0_12px_26px_-10px_rgba(23,19,15,0.4)]"
                           : "border-line bg-paper hover:bg-chip"
                       }`}
                     >
-                      <span className="text-xl" aria-hidden>
-                        {g.emoji}
-                      </span>
+                      <GoalGlyph goal={g.value} size={20} />
                       <span className="mt-0.5 block font-display font-extrabold">{g.label}</span>
                       <span className="mt-0.5 block text-xs font-medium opacity-80">{g.hint}</span>
                     </button>
@@ -158,7 +157,7 @@ export default function Onboarding() {
             </div>
 
             {goal !== "just" ? (
-              <div className="animate-rise space-y-3 rounded-2xl border-2 border-line bg-paper p-3.5">
+              <div className="animate-rise space-y-3 glass-soft rounded-2xl border border-line/60 p-3.5">
                 <p className="text-sm font-bold">Quick numbers (only used to suggest targets — stored on your device).</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -206,7 +205,7 @@ export default function Onboarding() {
                 </div>
 
                 {suggested ? (
-                  <div className="rounded-xl border-2 border-line bg-card p-3">
+                  <div className="rounded-xl border border-line/70 bg-card p-3">
                     <p className="label mb-1.5">Suggested daily targets</p>
                     <div className="flex flex-wrap gap-1.5">
                       <span className="chip bg-mielie">{formatEnergy(suggested.energyKj, unit)}</span>

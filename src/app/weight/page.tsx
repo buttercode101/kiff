@@ -220,7 +220,7 @@ export default function WeightPage() {
 
             {error ? <ErrorNote>{error}</ErrorNote> : null}
             {justSaved ? (
-              <p role="status" className="rounded-xl border-2 border-line bg-[#d8f3e3] px-3 py-2 text-sm font-semibold text-[#14532d]">
+              <p role="status" className="rounded-xl border border-line/70 bg-[#d8f3e3] px-3 py-2 text-sm font-semibold text-[#14532d]">
                 Saved. The trend line just got a little smarter.
               </p>
             ) : null}
@@ -301,7 +301,7 @@ export default function WeightPage() {
             <WeightChart data={chartData} goalKg={goalKg} height={250} />
             <div className="muted mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[11px] font-bold">
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-line bg-card" /> Weigh-in
+                <span className="inline-block h-2.5 w-2.5 rounded-full border border-line/70 bg-card" /> Weigh-in
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block h-1 w-5 rounded-full bg-ocean" /> Trend
@@ -318,18 +318,18 @@ export default function WeightPage() {
 
       {/* ------------------------------- History -------------------------------- */}
       <section className="card mt-4 overflow-hidden" aria-label="Weigh-in history">
-        <div className="flex items-center justify-between gap-2 border-b-2 border-line px-4 py-3">
+        <div className="flex items-center justify-between gap-2 border-b border-line/40 px-4 py-3">
           <h2 className="font-display text-lg font-extrabold">History</h2>
           <span className="chip">{history.length} weigh-in{history.length === 1 ? "" : "s"}</span>
         </div>
         {history.length === 0 ? (
           <div className="p-4">
-            <EmptyState emoji="⚖️" title="No weigh-ins yet">
+            <EmptyState icon={<Scale size={24} />} title="No weigh-ins yet">
               Log your first one above. One number on one day doesn&apos;t define you — the trend does.
             </EmptyState>
           </div>
         ) : (
-          <ul className="divide-y-2 divide-dashed divide-line/20">
+          <ul className="divide-y divide-line/15">
             {history.map((w, i) => {
               const older = history[i + 1];
               const diff = stats.count > 1 && older ? w.weightKg - older.weightKg : null;

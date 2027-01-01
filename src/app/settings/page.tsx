@@ -51,8 +51,8 @@ function Section({
 }) {
   return (
     <section id={id} className={`${tone === "card" ? "card" : "card-flat"} scroll-mt-4 overflow-hidden`}>
-      <div className="flex items-start gap-3 border-b-2 border-line px-4 py-3.5">
-        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-2xl border-2 border-line bg-card" aria-hidden>
+      <div className="flex items-start gap-3 border-b border-line/40 px-4 py-3.5">
+        <span className="flex h-10 w-10 flex-none items-center justify-center glass-soft rounded-2xl border border-line/60" aria-hidden>
           {icon}
         </span>
         <div className="min-w-0">
@@ -422,7 +422,7 @@ export default function SettingsPage() {
               <Switch checked={settings.soundOn} onChange={(v) => updateSettings({ soundOn: v })} label="Sound effects" />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-line/20 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-line/25 pt-3">
               <div>
                 <p className="font-bold">Setup wizard</p>
                 <p className="muted text-xs font-semibold">Want a fresh target suggestion? Re-run the 30-second wizard. Your logs stay put.</p>
@@ -595,7 +595,7 @@ export default function SettingsPage() {
             </div>
           ) : !auth.cloud ? (
             <div className="space-y-3" data-testid="account-cloud-off">
-              <div className="rounded-2xl border-2 border-line bg-paper p-4">
+              <div className="glass-soft rounded-2xl border border-line/60 p-4">
                 <p className="flex items-center gap-2 font-display font-extrabold">
                   <ShieldCheck size={18} className="text-ocean-deep dark:text-sky" /> Guest mode is the default — and it&apos;s fully loaded.
                 </p>
@@ -620,7 +620,7 @@ export default function SettingsPage() {
             </div>
           ) : auth.user ? (
             <div className="space-y-3" data-testid="account-signed-in">
-              <div className="flex items-start justify-between gap-3 rounded-2xl border-2 border-line bg-paper p-3.5">
+              <div className="flex items-start justify-between gap-3 glass-soft rounded-2xl border border-line/60 p-3.5">
                 <div className="min-w-0">
                   <p className="truncate font-display text-lg font-extrabold leading-tight">{auth.user.name}</p>
                   <p className="muted truncate text-sm font-semibold">{auth.user.email}</p>
@@ -630,7 +630,7 @@ export default function SettingsPage() {
                 </span>
               </div>
 
-              <div className="rounded-2xl border-2 border-line bg-paper p-3.5 text-sm">
+              <div className="glass-soft rounded-2xl border border-line/60 p-3.5 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold">Backup status</span>
                   <span className="muted text-xs font-bold" data-testid="account-last-synced">
@@ -642,7 +642,7 @@ export default function SettingsPage() {
                   </span>
                 </div>
                 {auth.syncError ? (
-                  <p role="alert" className="mt-2 rounded-xl border-2 border-line bg-[#ffe3db] px-2.5 py-1.5 text-xs font-semibold text-[#8a1c05]">
+                  <p role="alert" className="mt-2 rounded-xl border border-line/70 bg-[#ffe3db] px-2.5 py-1.5 text-xs font-semibold text-[#8a1c05]">
                     {auth.syncError}
                   </p>
                 ) : (
@@ -666,7 +666,7 @@ export default function SettingsPage() {
                     <Trash2 size={15} /> Delete account
                   </button>
                 ) : (
-                  <div className="w-full rounded-2xl border-2 border-[#17130f] bg-[#ffe3db] p-3 text-[#17130f]">
+                  <div className="w-full rounded-2xl border border-line bg-[#ffe3db] p-3 text-[#17130f]">
                     <p className="flex items-center gap-2 text-sm font-extrabold">
                       <AlertTriangle size={16} /> Delete your account and cloud backup?
                     </p>
@@ -780,7 +780,7 @@ export default function SettingsPage() {
         {/* --------------------------------- Data -------------------------------- */}
         <Section icon={<Download size={19} />} title="Your data" subtitle="Backups, exports and the big red button. Your data is portable — no lock-in, no ransom.">
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-line bg-paper p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 glass-soft rounded-2xl border border-line/60 p-3.5">
               <div>
                 <p className="font-bold">Full backup (JSON)</p>
                 <p className="muted text-xs font-semibold">
@@ -792,7 +792,7 @@ export default function SettingsPage() {
               </button>
             </div>
 
-            <div className="rounded-2xl border-2 border-line bg-paper p-3.5">
+            <div className="glass-soft rounded-2xl border border-line/60 p-3.5">
               <p className="font-bold">Import a Kiff backup</p>
               <p className="muted text-xs font-semibold">
                 Choose a <code className="rounded bg-chip px-1 py-0.5">kiff-backup-*.json</code> file. Merge keeps what&apos;s on this device and adds the backup;
@@ -818,7 +818,7 @@ export default function SettingsPage() {
                 </div>
               ) : null}
               {pendingImport && pendingSummary ? (
-                <div className="mt-3 rounded-xl border-2 border-line bg-card p-3" data-testid="settings-import-preview">
+                <div className="mt-3 rounded-xl border border-line/70 bg-card p-3" data-testid="settings-import-preview">
                   <p className="text-sm font-extrabold">Backup ready: {pendingSummary.logs} food logs, {pendingSummary.weights} weigh-ins, {pendingSummary.bps} BP readings, {pendingSummary.waters} water logs.</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => applyImport("merge")} data-testid="settings-import-merge">
@@ -843,7 +843,7 @@ export default function SettingsPage() {
               ) : null}
             </div>
 
-            <div className="rounded-2xl border-2 border-line bg-paper p-3.5">
+            <div className="glass-soft rounded-2xl border border-line/60 p-3.5">
               <p className="font-bold">CSV exports (Excel / clinic friendly)</p>
               <p className="muted text-xs font-semibold">UTF-8 with a BOM so Excel opens names correctly, and formula-injection safe.</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -869,7 +869,7 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border-2 border-[#17130f] bg-[#ffe3db] p-3.5 text-[#17130f]">
+            <div className="rounded-2xl border border-line bg-[#ffe3db] p-3.5 text-[#17130f]">
               <p className="flex items-center gap-2 font-bold">
                 <AlertTriangle size={17} /> Erase everything on this device
               </p>

@@ -10,12 +10,13 @@ import { formatEnergy, formatEnergyValue, energyUnitLabel, toKj, scaleFood, form
 import { playOmNom, playPop } from "@/lib/sounds";
 import type { FoodCategory, FoodItem, FoodLog, Meal } from "@/lib/types";
 import { formatDateShort } from "@/lib/date";
+import { BuilderGroupGlyph, CategoryGlyph, MealGlyph } from "./icons";
 
-export const MEALS: { value: Meal; label: string; emoji: string }[] = [
-  { value: "breakfast", label: "Breakfast", emoji: "🌅" },
-  { value: "lunch", label: "Lunch", emoji: "🥪" },
-  { value: "dinner", label: "Dinner", emoji: "🍲" },
-  { value: "snack", label: "Snacks", emoji: "🍏" },
+export const MEALS: { value: Meal; label: string }[] = [
+  { value: "breakfast", label: "Breakfast" },
+  { value: "lunch", label: "Lunch" },
+  { value: "dinner", label: "Dinner" },
+  { value: "snack", label: "Snacks" },
 ];
 
 type PickerTab = "search" | "barcode" | "plate" | "quick" | "custom";
@@ -105,7 +106,7 @@ function CameraScanner({ onDetected, onCancel }: { onDetected: (code: string) =>
   }, [onDetected]);
 
   return (
-    <div className="rounded-2xl border-2 border-line bg-paper p-3">
+    <div className="glass-soft rounded-2xl border border-line/60 p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-bold">{starting ? "Waking up the camera…" : "Point at the barcode"}</p>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>
@@ -117,7 +118,7 @@ function CameraScanner({ onDetected, onCancel }: { onDetected: (code: string) =>
           <ErrorNote>{error}</ErrorNote>
         </div>
       ) : (
-        <div className="relative mt-2 overflow-hidden rounded-xl border-2 border-line bg-black">
+        <div className="relative mt-2 overflow-hidden rounded-xl border border-line/70 bg-black">
           <video ref={videoRef} muted playsInline className="h-44 w-full object-cover" />
           <div className="pointer-events-none absolute inset-x-8 top-1/2 h-0.5 -translate-y-1/2 bg-[#ffc83d] shadow-[0_0_0_2px_#17130f]" />
         </div>
@@ -451,7 +452,7 @@ export default function FoodPicker({
     >
       {selection && selectedTotals ? (
         <div className="space-y-4" data-testid="portion-sheet">
-          <div className="rounded-2xl border-2 border-line bg-paper p-3.5">
+          <div className="glass-soft rounded-2xl border border-line/60 p-3.5">
             <p className="font-display text-lg font-extrabold leading-tight">{selection.food.name}</p>
             <p className="muted text-sm font-semibold">
               {selection.food.brand ? `${selection.food.brand} · ` : ""}
@@ -468,13 +469,11 @@ export default function FoodPicker({
                   type="button"
                   onClick={() => setMeal(m.value)}
                   aria-pressed={meal === m.value}
-                  className={`flex flex-col items-center gap-0.5 rounded-xl border-2 px-1 py-2 text-xs font-bold ${
-                    meal === m.value ? "border-[#17130f] bg-[#ffc83d] text-[#17130f] shadow-[2px_2px_0_0_var(--shadow)]" : "border-line bg-paper"
+                  className={`flex flex-col items-center gap-0.5 rounded-xl border px-1 py-2 text-xs font-bold ${
+                    meal === m.value ? "border-line bg-[#ffc83d] text-[#17130f] shadow-[0_6px_16px_-8px_var(--shadow-soft)]" : "border-line bg-paper"
                   }`}
                 >
-                  <span className="text-base" aria-hidden>
-                    {m.emoji}
-                  </span>
+                  <MealGlyph meal={m.value} size={17} />
                   {m.label}
                 </button>
               ))}
@@ -525,7 +524,7 @@ export default function FoodPicker({
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[#17130f] bg-[#ffc83d] p-3.5 text-[#17130f]" data-testid="portion-totals">
+          <div className="rounded-2xl border border-line bg-[#ffc83d] p-3.5 text-[#17130f]" data-testid="portion-totals">
             <div className="flex items-end justify-between gap-2">
               <span className="text-xs font-extrabold uppercase tracking-wider">This portion</span>
               <span className="num font-display text-2xl font-extrabold leading-none">{formatEnergy(selectedTotals.kj, unit)}</span>
@@ -536,7 +535,7 @@ export default function FoodPicker({
                 { l: "Carbs", v: selectedTotals.carbs },
                 { l: "Fat", v: selectedTotals.fat },
               ].map((m) => (
-                <div key={m.l} className="rounded-xl border-2 border-[#17130f] bg-[#fff6e9] px-2 py-1.5">
+                <div key={m.l} className="rounded-xl border border-line bg-[#fff6e9] px-2 py-1.5">
                   <p className="num font-display text-lg font-extrabold leading-none">{formatGrams(m.v)}</p>
                   <p className="text-[10px] font-extrabold uppercase tracking-wider opacity-70">{m.l}</p>
                 </div>
@@ -588,7 +587,7 @@ export default function FoodPicker({
               label="Meal"
               value={meal}
               onChange={setMeal}
-              options={MEALS.map((m) => ({ value: m.value, label: `${m.emoji} ${m.label}` }))}
+              options={MEALS.map((m) => ({ value: m.value, label: m.label }))}
             />
           </div>
 
@@ -626,7 +625,7 @@ export default function FoodPicker({
                       className={`chip chip-btn ${active ? "chip-active" : ""}`}
                       data-testid={`category-${c}`}
                     >
-                      <span aria-hidden>{meta.emoji}</span> {meta.label}
+                      <CategoryGlyph category={c} size={14} /> {meta.label}
                     </button>
                   );
                 })}
@@ -638,7 +637,7 @@ export default function FoodPicker({
 
               <ul className="mt-2 space-y-2" data-testid="food-results">
                 {results.length === 0 ? (
-                  <li className="rounded-2xl border-2 border-dashed border-line/50 p-5 text-center">
+                  <li className="rounded-2xl border border-dashed border-line/50 p-5 text-center">
                     <p className="font-display font-extrabold">Nothing by that name yet.</p>
                     <p className="muted mt-1 text-sm">Add it from the label once and it&apos;s yours forever (and offline).</p>
                     <button type="button" className="btn btn-yellow btn-sm mt-3" onClick={() => startCustom({ name: query })}>
@@ -653,7 +652,7 @@ export default function FoodPicker({
                       <button
                         type="button"
                         onClick={() => selectFood(f, "search")}
-                        className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2.5 text-left transition hover:bg-chip active:translate-y-px"
+                        className="flex min-w-0 flex-1 items-center justify-between gap-3 glass-soft rounded-2xl border border-line/60 px-3 py-2.5 text-left transition hover:bg-chip active:translate-y-px"
                         data-testid="food-option"
                       >
                         <span className="min-w-0">
@@ -663,7 +662,7 @@ export default function FoodPicker({
                             {f.servingLabel} · {formatEnergy(scaleFood(f, f.servingG).kj, unit)}
                           </span>
                         </span>
-                        <span className="flex-none rounded-xl border-2 border-line bg-card px-2 py-1 text-right">
+                        <span className="flex-none rounded-xl border border-line/70 bg-card px-2 py-1 text-right">
                           <span className="num block text-sm font-extrabold leading-none">{formatEnergy(f.kj, unit, { withUnit: false })}</span>
                           <span className="block text-[10px] font-bold uppercase text-muted">{unit}/100g</span>
                         </span>
@@ -726,7 +725,7 @@ export default function FoodPicker({
                   {lookupBusy ? "Looking…" : "Look up"}
                 </button>
               </form>
-              {lookupNote ? <p className="rounded-xl border-2 border-line bg-[#d8f3e3] px-3 py-2 text-sm font-semibold text-[#14532d]">{lookupNote}</p> : null}
+              {lookupNote ? <p className="rounded-xl border border-line/70 bg-[#d8f3e3] px-3 py-2 text-sm font-semibold text-[#14532d]">{lookupNote}</p> : null}
               {lookupError ? (
                 <div className="space-y-2">
                   <ErrorNote>{lookupError}</ErrorNote>
@@ -737,7 +736,7 @@ export default function FoodPicker({
                   ) : null}
                 </div>
               ) : null}
-              <div className="rounded-2xl border-2 border-dashed border-line/50 p-3">
+              <div className="rounded-2xl border border-dashed border-line/50 p-3">
                 <p className="text-xs font-bold uppercase tracking-wider text-muted">Try one offline</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {[
@@ -763,10 +762,10 @@ export default function FoodPicker({
               {PLATE_GROUPS.map((group) => {
                 const sel = plate[group.key] || null;
                 return (
-                  <div key={group.key} className="rounded-2xl border-2 border-line bg-paper p-3">
+                  <div key={group.key} className="glass-soft rounded-2xl border border-line/60 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-display font-extrabold">
-                        <span aria-hidden>{group.emoji}</span> {group.title}
+                        <BuilderGroupGlyph groupKey={group.key} size={16} /> {group.title}
                       </p>
                       <span className="muted text-xs font-semibold">{group.hint}</span>
                     </div>
@@ -822,7 +821,7 @@ export default function FoodPicker({
                 );
               })}
 
-              <div className="sticky bottom-0 -mx-4 border-t-2 border-line bg-card px-4 pb-1 pt-3">
+              <div className="sticky bottom-0 -mx-4 border-t border-line/40 bg-card px-4 pb-1 pt-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-extrabold uppercase tracking-wider text-muted">Plate total</p>
@@ -934,7 +933,7 @@ export default function FoodPicker({
                 </div>
               </div>
 
-              <div className="rounded-2xl border-2 border-line bg-paper p-3">
+              <div className="glass-soft rounded-2xl border border-line/60 p-3">
                 <p className="label">Per 100 g / 100 ml</p>
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                   <div className="col-span-2 sm:col-span-1">
@@ -1035,8 +1034,8 @@ export function EditLogModal({ log, onClose }: { log: FoodLog; onClose: () => vo
                 type="button"
                 onClick={() => setMeal(m.value)}
                 aria-pressed={meal === m.value}
-                className={`rounded-xl border-2 px-1 py-2 text-xs font-bold ${
-                  meal === m.value ? "border-[#17130f] bg-[#ffc83d] text-[#17130f]" : "border-line bg-paper"
+                className={`rounded-xl border px-1 py-2 text-xs font-bold ${
+                  meal === m.value ? "border-line bg-[#ffc83d] text-[#17130f]" : "border-line bg-paper"
                 }`}
               >
                 {m.label}
@@ -1065,7 +1064,7 @@ export function EditLogModal({ log, onClose }: { log: FoodLog; onClose: () => vo
         ) : (
           <p className="muted text-sm">This was a quick add, so the portion isn&apos;t adjustable here — delete and re-add if the number was off.</p>
         )}
-        <div className="rounded-xl border-2 border-line bg-paper p-3">
+        <div className="glass-soft rounded-xl border border-line/60 p-3">
           <p className="text-xs font-extrabold uppercase tracking-wider text-muted">Updated total</p>
           <p className="num font-display text-2xl font-extrabold">{formatEnergy(totals.kj, unit)}</p>
           <p className="muted text-sm font-semibold">
