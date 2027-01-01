@@ -137,7 +137,7 @@ export default function WeightPage() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+      <div className="stagger grid gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
         {/* ------------------------------- Log form ------------------------------ */}
         <section className="card h-fit p-4 sm:p-5" aria-label={editingId ? "Edit weigh-in" : "Log a weigh-in"}>
           <div className="mb-3 flex items-center justify-between gap-2">

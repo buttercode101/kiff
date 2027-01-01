@@ -314,7 +314,7 @@ export default function BpPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+      <div className="stagger grid gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
         {/* --------------------------------- Form -------------------------------- */}
         <div ref={formRef} className="scroll-mt-4">
           <section className="card p-4 sm:p-5" aria-label={editingId ? "Edit reading" : "Log a reading"}>

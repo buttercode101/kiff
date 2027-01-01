@@ -14,6 +14,16 @@
   --water: #12a8a0;
   --night: #17130f;
   --creamf: #fff6e9;
+
+  /* Glassmorphism tokens — light mode: warm cream glass */
+  --glass: rgba(255, 251, 244, 0.55);
+  --glass-strong: rgba(255, 251, 244, 0.72);
+  --glass-brd: rgba(23, 19, 15, 0.14);
+  --glass-hi: rgba(255, 255, 255, 0.55);
+  --glass-in: rgba(23, 19, 15, 0.04);
+  --glass-sat: 1.25;
+  --glass-blur: 12px;
+  --aurora-ink: rgba(23, 19, 15, 0.03);
   color-scheme: light;
 }
 
@@ -28,6 +38,16 @@
   --dot: rgba(255, 246, 233, 0.06);
   --night: #17130f;
   --creamf: #fff6e9;
+
+  /* Dark glass: deep warm black, cool rim */
+  --glass: rgba(33, 27, 22, 0.45);
+  --glass-strong: rgba(24, 19, 15, 0.68);
+  --glass-brd: rgba(255, 246, 233, 0.09);
+  --glass-hi: rgba(255, 246, 233, 0.07);
+  --glass-in: rgba(255, 246, 233, 0.03);
+  --glass-sat: 1.4;
+  --glass-blur: 14px;
+  --aurora-ink: rgba(255, 246, 233, 0.03);
   color-scheme: dark;
 }
 
@@ -72,6 +92,18 @@ body {
   overflow-x: hidden;
   font-feature-settings: "ss01" on;
   -webkit-font-smoothing: antialiased;
+  isolation: isolate;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+
+button, a, [role="button"], label, summary {
+  touch-action: manipulation;
 }
 
 ::selection {
@@ -96,21 +128,21 @@ h4,
 
 @layer components {
   .card {
-    background: var(--card);
+    background: var(--glass);
     border: 2px solid var(--line);
     border-radius: 1.5rem;
-    box-shadow: 4px 4px 0 0 var(--shadow);
+    box-shadow: 4px 4px 0 0 var(--shadow), inset 0 1px 0 0 var(--glass-hi);
   }
 
   .card-sm {
-    background: var(--card);
+    background: var(--glass);
     border: 2px solid var(--line);
     border-radius: 1.1rem;
-    box-shadow: 2px 2px 0 0 var(--shadow);
+    box-shadow: 2px 2px 0 0 var(--shadow), inset 0 1px 0 0 var(--glass-hi);
   }
 
   .card-flat {
-    background: var(--card);
+    background: var(--glass);
     border: 2px solid var(--line);
     border-radius: 1.5rem;
   }
@@ -467,15 +499,15 @@ h4,
 @keyframes kiff-page-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px) scale(0.99);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 .animate-page-in {
-  animation: kiff-page-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: kiff-page-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes kiff-float {
@@ -599,6 +631,114 @@ h4,
 .hold-fill {
   transition: width 0.05s linear;
 }
+
+/* ============================ Glassmorphism 2027 ============================ */
+/* Frosted-glass chrome (header, bottom nav, sidebar, modal, toast) gets real
+   backdrop blur; content cards use translucency only, so mid-range phones
+   don't pay a blur cost per card. The aurora backdrop is inherently soft
+   (radial gradients), so translucent cards still read as glass. */
+
+.glass-chrome {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border-color: var(--glass-brd);
+  box-shadow: inset 0 1px 0 0 var(--glass-hi);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-chrome {
+    background: var(--card);
+  }
+}
+
+.glass-soft {
+  background: var(--glass);
+  box-shadow: inset 0 1px 0 0 var(--glass-hi);
+}
+
+/* Aurora backdrop — soft radial-gradient blobs drifting behind the app.
+   Only transform/opacity animate (compositor friendly). */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+  animation: kiff-aurora 26s ease-in-out infinite alternate;
+}
+@keyframes kiff-aurora {
+  0% {
+    transform: translate3d(-4%, -6%, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(6%, 10%, 0) scale(1.12);
+  }
+  66% {
+    transform: translate3d(-8%, 18%, 0) scale(0.94);
+  }
+  100% {
+    transform: translate3d(-4%, -6%, 0) scale(1);
+  }
+}
+
+/* 3D tilt stage (subtle pointer tilt on premium cards) */
+.tilt-stage {
+  perspective: 1200px;
+}
+.tilt {
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* SVG line draw-in (use pathLength={1} on the path) */
+.kiff-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: kiff-draw 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes kiff-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Soft glow pulse (energy ring accent) */
+.kiff-glow {
+  animation: kiff-glow-pulse 2.4s ease-in-out infinite;
+}
+@keyframes kiff-glow-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgba(255, 90, 54, 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 14px rgba(255, 90, 54, 0.4));
+  }
+}
+
+/* Staggered entrance for page-level children */
+.stagger > * {
+  animation: kiff-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.01s; }
+.stagger > *:nth-child(2) { animation-delay: 0.06s; }
+.stagger > *:nth-child(3) { animation-delay: 0.11s; }
+.stagger > *:nth-child(4) { animation-delay: 0.16s; }
+.stagger > *:nth-child(5) { animation-delay: 0.21s; }
+.stagger > *:nth-child(6) { animation-delay: 0.26s; }
+.stagger > *:nth-child(7) { animation-delay: 0.31s; }
+.stagger > *:nth-child(8) { animation-delay: 0.36s; }
+.stagger > *:nth-child(9) { animation-delay: 0.41s; }
+.stagger > *:nth-child(10) { animation-delay: 0.46s; }
+.stagger > *:nth-child(n+11) { animation-delay: 0.5s; }
 
 @media (prefers-reduced-motion: reduce) {
   *,

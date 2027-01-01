@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import Providers from "@/components/Providers";
+import Aurora from "@/components/Aurora";
 
 const bricolage = localFont({
   src: "../../public/fonts/BricolageGrotesque.woff2",
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-ZA" suppressHydrationWarning className={`${bricolage.variable} ${dmSans.variable}`}>
       <body>
+        <Aurora />
         <Providers>{children}</Providers>
       </body>
     </html>

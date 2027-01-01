@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         </p>
       </div>
 
-      <div className="space-y-4">
+      <div className="stagger space-y-4">
         <Block icon={<CloudOff size={19} />} title="Guest mode = local-first">
           <p>
             If you never create an account, nothing you log leaves your device. Food logs, weights, blood-pressure readings, water logs, custom foods, favourites and
@@ -174,7 +174,7 @@ export default function PrivacyPage() {
           <h2 className="font-display text-lg font-extrabold">Questions or requests</h2>
           <p className="muted mt-1 text-sm font-medium">
             Information officer: the Kiff maintainer ·{" "}
-            <a className="font-bold underline decoration-2 underline-offset-2" href="mailto:privacy@kiff.health">
+            <a className="inline-flex min-h-9 items-center font-bold underline decoration-2 underline-offset-2" href="mailto:privacy@kiff.health">
               privacy@kiff.health
             </a>{" "}
             · or open an issue on the GitHub repository. We aim to respond within 30 days, as POPIA expects.

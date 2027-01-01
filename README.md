@@ -47,7 +47,8 @@ Kiff is a South African health tracker for food, weight, blood pressure and wate
 
 ### Personality (on purpose)
 
-- Neo-brutalist sticker cards, hard ink shadows and a SA-inspired palette (tomato, mielie yellow, ocean teal, bunny purple, koeksister pink) with a first-class dark mode.
+- Neo-brutalist sticker cards, hard ink shadows and a SA-inspired palette (tomato, mielie yellow, ocean teal, bunny purple, koeksister pink) with a first-class dark mode — now layered with a 2027 glass system: a fixed drifting aurora backdrop in the SA palette, frosted chrome on the header/sidebar/bottom nav and modals (`backdrop-filter` blur, with an opaque fallback where unsupported), translucent cards with an inset glass highlight, and an energy ring that tilts in 3D with the pointer, counts up and softly glows. Mid-range phones get the same look without per-card blur so frames stay smooth.
+- Motion with intent: spring page transitions, staggered card entrances, SVG chart paths that draw themselves in, animated energy/water bars, and pop/splash micro-feedback. Everything is transform/opacity-driven and the whole motion layer shuts off under `prefers-reduced-motion: reduce`.
 - Copy that talks like a person: no shame, no "good/bad" foods, no streak guilt, no sterile wellness voice.
 - Micro-interactions: soft pops and splashes (mutable), confetti when you hit a goal, and hidden games for when you need to go a bit crazy — **Ring Toss** (hold the energy ring on Today), **Water Hoops** (unlocked on your first water goal) and **Little Fishy** (hatched after a 7-day water-goal streak).
 - **No ads, no premium tier, no coins, no "watch a video to continue", no selling data.** The business model is that there isn't one.
@@ -201,7 +202,7 @@ What it actually exercises (mobile viewport 390×844, touch, `en-ZA`, Africa/Joh
 E2E_BASE=http://127.0.0.1:3100 npm run test:responsive   # 56 route×size checks, 0 issues
 ```
 
-**Last verified results (31 Dec 2026):** unit tests **71/71 passed**; E2E **24/24 passed** in guest mode and **27/27 passed** with cloud sync enabled against a Postgres-wire-compatible server (PGlite over TCP) using the same `postgres` client and schema; responsive audit **56/56 passed**. Typecheck, lint and production build pass.
+**Last verified results (1 Jan 2027, glass + motion release):** typecheck, lint and production build pass; unit tests **71/71 passed**; E2E **27/27 passed** with cloud sync enabled against a Postgres-wire-compatible server (PGlite over TCP) using the same `postgres` client and schema; responsive audit **56/56 passed** across all 8 routes × 7 widths; guest-mode E2E re-run against the live Vercel deployment after release.
 
 ---
 

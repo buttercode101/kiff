@@ -57,9 +57,9 @@ export function Modal({
     <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true">
       <button aria-label="Close dialog" className="absolute inset-0 cursor-default bg-[#17130f]/60 backdrop-blur-[2px]" onClick={onClose} />
       <div
-        className={`card relative flex max-h-[93dvh] w-full ${width} animate-rise flex-col overflow-hidden rounded-b-none rounded-t-3xl sm:rounded-3xl`}
+        className={`card glass-soft relative flex max-h-[93dvh] w-full ${width} animate-rise flex-col overflow-hidden rounded-b-none rounded-t-3xl sm:rounded-3xl`}
       >
-        <div className="flex flex-none items-center justify-between gap-3 border-b-2 border-line bg-card px-4 py-3">
+        <div className="flex flex-none items-center justify-between gap-3 border-b-2 border-line bg-card/70 px-4 py-3">
           <h2 className="min-w-0 text-lg font-extrabold leading-tight">{title}</h2>
           <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close">
             <X size={20} />
@@ -87,7 +87,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className={`inline-flex gap-1 rounded-2xl border-2 border-line bg-card p-1 ${className}`}>
+    <div role="tablist" aria-label={label} className={`inline-flex gap-1 rounded-2xl border-2 border-line bg-[#17130f]/10 dark:bg-[#fff6e9]/10 p-1 ${className}`}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -97,8 +97,10 @@ export function Segmented<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(o.value)}
-            className={`min-h-9 rounded-xl px-3 py-1.5 text-sm font-bold transition ${
-              active ? "bg-[#17130f] text-[#fff6e9] dark:bg-[#fff6e9] dark:text-[#17130f]" : "text-ink hover:bg-chip"
+            className={`min-h-9 rounded-xl px-3 py-1.5 text-sm font-bold transition-all ${
+              active
+                ? "bg-[#17130f] text-[#fff6e9] shadow-[2px_2px_0_0_var(--shadow)] border-line"
+                : "text-ink hover:bg-[#17130f]/25 dark:text-[#fff6e9] dark:bg-[#fff6e9]/25 hover:border-[#17130f]/20 dark:hover:border-[#fff6e9]/20"
             }`}
           >
             {o.label}
@@ -125,8 +127,8 @@ export function Switch({
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-8 w-14 flex-none rounded-full border-2 border-line transition-colors ${
-        checked ? "bg-spinach" : "bg-chip"
+      className={`relative h-8 w-14 flex-none rounded-full border-2 border-line transition-all ${
+        checked ? "bg-spinach" : "bg-[#17130f]/12 dark:bg-[#fff6e9]/12"
       }`}
     >
       <span
@@ -150,7 +152,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-line/50 px-5 py-8 text-center">
+    <div className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-line/50 bg-[#17130f]/5 dark:bg-[#fff6e9]/5 px-5 py-8 text-center">
       <div className="mb-2 text-4xl" aria-hidden>
         {emoji}
       </div>
@@ -186,7 +188,7 @@ export function PageHeader({
 
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="rounded-xl border-2 border-[#e8431f] bg-[#ffe3db] px-3 py-2 text-sm font-semibold text-[#8a1c05]">
+    <p role="alert" className="rounded-xl border-2 border-[#e8431f] bg-[#ffe3db] px-3 py-2 text-sm font-semibold text-[#8a1c05] shadow-sm">
       {children}
     </p>
   );
@@ -194,7 +196,7 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 
 export function SuccessNote({ children }: { children: ReactNode }) {
   return (
-    <p role="status" className="rounded-xl border-2 border-line bg-[#d8f3e3] px-3 py-2 text-sm font-semibold text-[#14532d]">
+    <p role="status" className="rounded-xl border-2 border-line bg-[#d8f3e3] px-3 py-2 text-sm font-semibold text-[#14532d] shadow-sm">
       {children}
     </p>
   );

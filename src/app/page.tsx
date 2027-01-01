@@ -25,6 +25,7 @@ import { loggingStreak, smoothWeights, waterGoalStreak, weightStats } from "@/li
 import { overTargetLine } from "@/lib/nutrition";
 import { waterTotalFor, useWaterLogger } from "@/lib/useWaterLogger";
 import { playPop } from "@/lib/sounds";
+import { useTilt } from "@/lib/useTilt";
 import { EnergyRing, MacroBar, Sparkline } from "@/components/charts";
 import GameModal, { type GameKey } from "@/components/Games";
 import { MEALS } from "@/components/FoodPicker";
@@ -55,6 +56,7 @@ export default function TodayPage() {
   const [game, setGame] = useState<GameKey>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
+  const ringTiltRef = useTilt<HTMLDivElement>(5);
 
   const today = todayISO();
   const { settings, logs, waters, weights, bps } = data;
@@ -145,45 +147,48 @@ export default function TodayPage() {
       />
 
       {/* Insight strip */}
-      <div className="card-sm mb-4 flex items-center gap-3 bg-card px-3.5 py-2.5">
-        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-xl border-2 border-line bg-bunny text-[#17130f]" aria-hidden>
+      <div className="card-sm glass-soft mb-4 flex items-center gap-3 px-3.5 py-2.5">
+        <span className="flex h-8 w-8 flex-none items-center justify-center rounded-xl border-2 border-line bg-bunny text-[#17130f] shadow-[2px_2px_0_0_var(--shadow)]" aria-hidden>
           <Sparkles size={16} />
         </span>
         <p className="text-sm font-semibold leading-snug">{insight}</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="stagger grid gap-4 md:grid-cols-2">
         {/* ------------------------------ Energy ------------------------------ */}
         <section className="card p-4 sm:p-5 md:col-span-2" aria-label="Energy today">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label="Energy ring. Tap to open the food diary. Hold for a hidden game."
-              title="Tap for the food diary · hold for a hidden game"
-              className="mx-auto flex-none cursor-pointer select-none rounded-full p-1 active:scale-[0.98] lg:mx-0"
-              onPointerDown={startHold}
-              onPointerUp={cancelHold}
-              onPointerLeave={cancelHold}
-              onPointerCancel={cancelHold}
-              onContextMenu={(e) => e.preventDefault()}
-              onClick={() => {
-                if (longPressed.current) {
-                  longPressed.current = false;
-                  return;
-                }
-                router.push("/food");
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
+            <div className="tilt-stage mx-auto flex-none lg:mx-0">
+              <div
+                ref={ringTiltRef}
+                role="button"
+                tabIndex={0}
+                aria-label="Energy ring. Tap to open the food diary. Hold for a hidden game."
+                title="Tap for the food diary · hold for a hidden game"
+                className="tilt mx-auto cursor-pointer select-none rounded-full p-1 transition-transform active:scale-[0.98]"
+                onPointerDown={startHold}
+                onPointerUp={cancelHold}
+                onPointerLeave={cancelHold}
+                onPointerCancel={cancelHold}
+                onContextMenu={(e) => e.preventDefault()}
+                onClick={() => {
+                  if (longPressed.current) {
+                    longPressed.current = false;
+                    return;
+                  }
                   router.push("/food");
-                }
-                if (e.key === "g" || e.key === "G") openRingToss();
-              }}
-              data-testid="energy-ring"
-            >
-              <EnergyRing consumedKj={totals.kj} targetKj={targets.energyKj} unit={unit} size={190} />
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    router.push("/food");
+                  }
+                  if (e.key === "g" || e.key === "G") openRingToss();
+                }}
+                data-testid="energy-ring"
+              >
+                <EnergyRing consumedKj={totals.kj} targetKj={targets.energyKj} unit={unit} size={190} />
+              </div>
             </div>
 
             <div className="min-w-0 flex-1">

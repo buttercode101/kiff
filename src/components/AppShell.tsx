@@ -124,8 +124,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:border-2 focus:border-line focus:bg-card focus:px-3 focus:py-2 focus:font-display focus:text-sm focus:font-bold focus:shadow-[3px_3px_0_0_var(--shadow)]"
+      >
+        Skip to content
+      </a>
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r-2 border-line bg-card px-4 py-5 md:flex">
+      <aside className="glass-chrome fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r-2 border-line px-4 py-5 md:flex">
         <div className="px-1">
           <Logo />
           <p className="muted mt-2 text-xs font-semibold">The health tracker that doesn&apos;t want your money.</p>
@@ -154,7 +160,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <div className="rounded-2xl border-2 border-dashed border-line/40 p-3">
           <p className="text-xs font-extrabold uppercase tracking-wider">Free forever</p>
           <p className="muted mt-1 text-xs font-medium leading-snug">No ads. No premium tier. No kak. Your data stays yours.</p>
-          <Link href="/privacy" className="mt-2 inline-flex items-center gap-1 text-xs font-bold underline decoration-2 underline-offset-2">
+          <Link href="/privacy" className="mt-2 inline-flex min-h-9 items-center gap-1 text-xs font-bold underline decoration-2 underline-offset-2">
             <ShieldCheck size={13} /> Privacy & POPIA
           </Link>
         </div>
@@ -162,7 +168,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="md:pl-64">
         {/* Mobile header */}
-        <header className="safe-top sticky top-0 z-40 flex items-center justify-between gap-2 border-b-2 border-line bg-paper/90 px-4 py-2.5 backdrop-blur md:hidden">
+        <header className="glass-chrome safe-top sticky top-0 z-40 flex items-center justify-between gap-2 border-b-2 border-line px-4 py-2.5 md:hidden">
           <Logo />
           <div className="flex items-center gap-1.5">
             {!online ? (
@@ -186,7 +192,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         ) : null}
 
-        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-4 md:px-8 md:pb-12 md:pt-8">
+        <main id="main-content" className="mx-auto w-full max-w-5xl px-4 pb-28 pt-4 md:px-8 md:pb-12 md:pt-8">
           <div key={pathname} className="animate-page-in">
             {children}
           </div>
@@ -195,7 +201,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile bottom nav */}
       <nav
-        className="safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t-2 border-line bg-card/95 px-1.5 pb-1 pt-1.5 backdrop-blur md:hidden"
+        className="glass-chrome safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t-2 border-line px-1.5 pb-1 pt-1.5 md:hidden"
         aria-label="Main"
       >
         {PRIMARY.map((item) => {

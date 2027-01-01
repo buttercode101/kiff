@@ -121,7 +121,7 @@ export default function TrendsPage() {
         </div>
       </div>
 
-      <div className="space-y-4">
+      <div className="stagger space-y-4">
         {/* -------------------------------- Energy -------------------------------- */}
         <section className="card p-4 sm:p-5" aria-label="Energy trend">
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">

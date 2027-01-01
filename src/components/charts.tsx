@@ -10,6 +10,8 @@ import { addDaysISO } from "@/lib/date";
 
 /* ------------------------------- Energy ring ------------------------------- */
 
+import { useCountUp } from "@/lib/useTilt";
+
 export function EnergyRing({
   consumedKj,
   targetKj,
@@ -30,38 +32,42 @@ export function EnergyRing({
   const over = targetKj > 0 && consumedKj > targetKj;
   const remaining = targetKj - consumedKj;
 
+  const displayKj = useCountUp(consumedKj);
+
   return (
-    <div className="relative mx-auto" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
-        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--chip)" strokeWidth="9" />
-        <circle
-          cx="50"
-          cy="50"
-          r={r}
-          fill="none"
-          stroke={over ? "#ff7bac" : "#ff5a36"}
-          strokeWidth="9"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - clamped)}
-          className="transition-[stroke-dashoffset] duration-700 ease-out"
-        />
-        {over ? <circle cx="50" cy="50" r={r} fill="none" stroke="#17130f" strokeWidth="1.2" strokeDasharray="1.5 4.2" opacity="0.55" /> : null}
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        {children ?? (
-          <>
-            <span className="num font-display text-[2rem] font-extrabold leading-none tracking-tight">
-              {formatEnergy(consumedKj, unit, { withUnit: false })}
-            </span>
-            <span className="mt-0.5 text-xs font-extrabold uppercase tracking-[0.14em] text-muted">{unit} logged</span>
-            {targetKj > 0 ? (
-              <span className={`mt-1.5 rounded-full border-2 border-line px-2 py-0.5 text-[11px] font-bold ${over ? "bg-[#ff7bac]" : "bg-card"}`}>
-                {over ? `Over by ${formatEnergy(Math.abs(remaining), unit)}` : `${formatEnergy(remaining, unit)} left`}
+    <div className="relative mx-auto tilt-stage" style={{ width: size, height: size }}>
+      <div className="relative h-full w-full rounded-full border-2 border-[#17130f] bg-card/85 shadow-[6px_6px_0_0_var(--shadow)]">
+        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
+          <circle cx="50" cy="50" r={r} fill="none" stroke="var(--chip)" strokeWidth="9" />
+          <circle
+            cx="50"
+            cy="50"
+            r={r}
+            fill="none"
+            stroke={over ? "#ff7bac" : "#ff5a36"}
+            strokeWidth="9"
+            strokeLinecap="round"
+            strokeDasharray={c}
+            strokeDashoffset={c * (1 - clamped)}
+            className="transition-[stroke-dashoffset] duration-700 ease-out kiff-glow"
+          />
+          {over ? <circle cx="50" cy="50" r={r} fill="none" stroke="#17130f" strokeWidth="1.2" strokeDasharray="1.5 4.2" opacity="0.55" /> : null}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+          {children ?? (
+            <>
+              <span className="num font-display text-[2rem] font-extrabold leading-none tracking-tight">
+                {formatEnergy(displayKj, unit, { withUnit: false })}
               </span>
-            ) : null}
-          </>
-        )}
+              <span className="mt-0.5 text-xs font-extrabold uppercase tracking-[0.14em] text-muted">{unit} logged</span>
+              {targetKj > 0 ? (
+                <span className={`mt-1.5 rounded-full border-2 border-line px-2 py-0.5 text-[11px] font-bold ${over ? "bg-[#ff7bac]" : "bg-card"}`}>
+                  {over ? `Over by ${formatEnergy(Math.abs(remaining), unit)}` : `${formatEnergy(remaining, unit)} left`}
+                </span>
+              ) : null}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -127,7 +133,7 @@ export function Sparkline({
   const last = pts[pts.length - 1];
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden className="overflow-visible">
-      <path d={path} fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={path} fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="kiff-draw" pathLength={1} />
       <circle cx={last[0]} cy={last[1]} r="3.6" fill={color} stroke="#17130f" strokeWidth="1.5" />
     </svg>
   );
@@ -203,12 +209,12 @@ export function WeightChart({
           </text>
         </g>
       ) : null}
-      {data.length > 1 ? <path d={area} fill={`url(#${gid})`} /> : null}
+      {data.length > 1 ? <path d={area} fill={`url(#${gid})`} className="kiff-draw" pathLength={1} /> : null}
       {data.length > 1 ? <path d={rawPath} fill="none" stroke="var(--muted)" strokeOpacity="0.55" strokeWidth="1.4" strokeDasharray="2 5" /> : null}
       {data.map((d, i) => (
         <circle key={`${d.date}-${i}`} cx={xFor(i)} cy={yFor(d.weightKg)} r={data.length > 60 ? 2 : 3.2} fill="var(--card)" stroke="var(--ink)" strokeOpacity="0.6" strokeWidth="1.4" />
       ))}
-      {data.length > 1 ? <path d={trendPath} fill="none" stroke="#12a8a0" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      {data.length > 1 ? <path d={trendPath} fill="none" stroke="#12a8a0" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" className="kiff-draw" pathLength={1} /> : null}
       <circle cx={xFor(data.length - 1)} cy={yFor(last.trendKg)} r="5.6" fill="#12a8a0" stroke="#17130f" strokeWidth="2" />
       {labelIdx.map((i) => (
         <text
@@ -277,8 +283,8 @@ export function BpChart({
         ))}
         {live.length > 1 ? (
           <>
-            <path d={diaPath} fill="none" stroke="#12a8a0" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-            <path d={sysPath} fill="none" stroke="#ff5a36" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={diaPath} fill="none" stroke="#12a8a0" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="kiff-draw" pathLength={1} />
+            <path d={sysPath} fill="none" stroke="#ff5a36" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="kiff-draw" pathLength={1} />
           </>
         ) : null}
         {live.map((e, i) => (

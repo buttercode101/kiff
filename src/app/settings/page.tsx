@@ -356,7 +356,7 @@ export default function SettingsPage() {
         subtitle="Targets, units, backup and (if you want) sync. Nothing here costs money, and nothing is hidden behind a paywall."
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="stagger grid gap-4 lg:grid-cols-2">
         {/* ------------------------------- Profile ------------------------------- */}
         <Section icon={<User size={19} />} title="You" subtitle="What Kiff calls you, and how it looks.">
           <form onSubmit={saveName} className="flex items-end gap-2">
@@ -771,7 +771,7 @@ export default function SettingsPage() {
               </form>
               <p className="muted text-xs font-medium">
                 No magic links, no social logins, no tracking pixels. We store your email, your display name, a salted password hash and one encrypted-in-transit
-                backup of your Kiff data. That&apos;s it. Read the <Link href="/privacy" className="inline-block py-1 font-bold underline decoration-2 underline-offset-2">privacy note</Link>.
+                backup of your Kiff data. That&apos;s it. Read the <Link href="/privacy" className="inline-block py-1.5 font-bold underline decoration-2 underline-offset-2">privacy note</Link>.
               </p>
             </div>
           )}

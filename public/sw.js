@@ -5,7 +5,7 @@
  *  - Same-origin GETs (including Next RSC payloads): network-first with cache fallback.
  *  - /api/* and all non-GET requests: straight to the network (never cached).
  */
-const VERSION = "kiff-v1";
+const VERSION = "kiff-v2";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 

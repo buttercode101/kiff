@@ -551,7 +551,7 @@ export default function FoodPicker({
       ) : (
         <div>
           {/* Tabs */}
-          <div className="no-scrollbar -mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Ways to add food">
+          <div className="-mx-1 mb-3 flex flex-wrap gap-1.5 px-1" role="tablist" aria-label="Ways to add food">
             {(
               [
                 { key: "search", label: "Search", icon: Search },
@@ -612,7 +612,7 @@ export default function FoodPicker({
                   </button>
                 ) : null}
               </div>
-              <div className="no-scrollbar -mx-1 mt-2.5 flex gap-1.5 overflow-x-auto px-1 pb-1.5">
+              <div className="-mx-1 mt-2.5 flex flex-wrap gap-1.5 px-1">
                 {CATEGORY_ORDER.map((c) => {
                   const meta = CATEGORY_META[c];
                   if (!meta) return null;
