@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { cloudConfigured, readSession } from "@/lib/auth";
-import { assertSnapshot, mergeSnapshots } from "@/lib/merge";
-import { normaliseSnapshot } from "@/lib/snapshot";
-import { getSql, getSnapshot, saveSnapshot } from "@/lib/server-db";
+import { assertSnapshot } from "@/lib/merge";
+import { getSql, getSnapshot, mergeAndSaveSnapshot, SnapshotTooLargeError } from "@/lib/server-db";
 
 export const dynamic = "force-dynamic";
 
@@ -54,17 +53,14 @@ export async function POST(req: Request) {
   }
 
   try {
-    const stored = await getSnapshot(user.id);
-    const base = normaliseSnapshot(stored.snapshot);
-    // Server copy first, device copy second: on exact ties the device wins. Because the
-    // incoming snapshot already contains every local record, the result is a full superset.
-    const merged = normaliseSnapshot(mergeSnapshots(base, incoming));
-    if (JSON.stringify(merged).length > MAX_BYTES) {
+    // Atomic transaction + row lock: concurrent syncs from two devices are
+    // serialised so neither device's new records can overwrite the other's.
+    const merged = await mergeAndSaveSnapshot(user.id, incoming, MAX_BYTES);
+    return NextResponse.json({ snapshot: merged.snapshot, updatedAt: merged.updatedAt });
+  } catch (err) {
+    if (err instanceof SnapshotTooLargeError) {
       return NextResponse.json({ error: "Merged backup is too large to store (over 4.5 MB)." }, { status: 413 });
     }
-    const updatedAt = await saveSnapshot(user.id, merged);
-    return NextResponse.json({ snapshot: merged, updatedAt });
-  } catch (err) {
     console.error("POST /api/sync failed", err);
     return NextResponse.json(
       { error: "Couldn't reach the backup server. Your logs are safe on this device and will sync when it's back." },

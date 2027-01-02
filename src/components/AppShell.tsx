@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Droplets,
   HeartPulse,
   Home,
@@ -55,6 +56,9 @@ function Logo() {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const hydrated = useKiff((s) => s.hydrated);
+  const storageError = useKiff((s) => s.storageError);
+  const storageErrorKind = useKiff((s) => s.storageErrorKind);
+  const retryStorage = useKiff((s) => s.retryStorage);
   const updateSettings = useKiff((s) => s.updateSettings);
   const [online, setOnline] = useState(true);
 
@@ -218,6 +222,24 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           className="mx-auto w-full max-w-5xl px-4 pb-32 pt-4 md:px-8 md:pb-14 md:pt-7"
           style={{ paddingBottom: "calc(7.5rem + env(safe-area-inset-bottom))" }}
         >
+          {storageError ? (
+            <div
+              role="alert"
+              data-testid="storage-warning"
+              className="mb-4 flex flex-col gap-2 rounded-2xl border border-line bg-[#ffe6b0] p-3.5 text-[#17130f] shadow-[inset_0_1px_0_0_var(--glass-hi)] sm:flex-row sm:items-center sm:justify-between"
+            >
+              <p className="flex items-start gap-2 text-sm font-semibold leading-snug">
+                <AlertTriangle size={18} className="mt-0.5 flex-none" />
+                <span>
+                  <span className="font-extrabold">{storageErrorKind === "read" ? "Local data not loaded. " : "Not saved on this device. "}</span>
+                  {storageError}
+                </span>
+              </p>
+              <button type="button" className="btn btn-primary btn-sm flex-none" onClick={() => void retryStorage()} data-testid="storage-retry">
+                Retry
+              </button>
+            </div>
+          ) : null}
           <div key={pathname} className="animate-page-in">
             {children}
           </div>

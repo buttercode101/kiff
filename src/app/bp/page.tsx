@@ -471,6 +471,11 @@ export default function BpPage() {
                     <span className={`chip stamp-${preview.tone}`}>{preview.short}</span>
                   </div>
                   <p className="mt-1 text-xs font-semibold leading-snug">{preview.summary}</p>
+                  {preview.outOfRange.length > 0 ? (
+                    <p className="mt-1.5 text-[11px] font-extrabold uppercase tracking-[0.06em]" data-testid="bp-preview-outofrange">
+                      Out of range: {preview.outOfRange.join(" · ")}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -523,7 +528,9 @@ export default function BpPage() {
                 {summary.count}
               </p>
               <p className="muted mt-1 truncate text-[11px] font-bold">
-                {summary.count > 0 ? `${summary.highCount} at/above 135/85` : "Nothing yet"}
+                {summary.count > 0
+                  ? `${summary.highCount} at/above 135/85${summary.mixedCount > 0 ? ` · ${summary.mixedCount} mixed` : ""}`
+                  : "Nothing yet"}
               </p>
             </div>
             <div className="card-sm p-3">
@@ -713,6 +720,11 @@ export default function BpPage() {
                           {cat.short}
                         </span>
                       </div>
+                      {cat.outOfRange.length > 0 ? (
+                        <p className="muted mt-1 text-[11px] font-bold" data-testid="bp-history-outofrange">
+                          {cat.outOfRange.join(" · ")}
+                        </p>
+                      ) : null}
                       <p className="muted mt-1 text-xs font-semibold">
                         {relativeDayLabel(b.date, today)} · {formatDateShort(b.date)}
                         {b.time ? ` · ${b.time}` : ""}

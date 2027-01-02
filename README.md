@@ -30,10 +30,10 @@ Kiff is a South African health tracker for food, weight, blood pressure and wate
 | Area | What you get |
 |---|---|
 | **Food & macros** | ~146 South African foods (pap, phutu, wors, bunny chow, kota, gatsby, biltong, chakalaka, koeksisters, rooibos, mielies, Woolworths / Checkers / Pick n Pay staples), **kilojoules by default** with a one-tap kcal toggle, meal diary, quick add, custom foods, favourites, barcode lookup (camera where supported + manual digits, local codes + Open Food Facts proxy) and a plate builder as a no-black-box "photo assist". |
-| **Kiff Quick Log** | Type or say a sentence the way you'd tell a friend — "2 boerie rolls and a Coke", "pap and wors", "1 cup rooibos with milk" — and an on-device parser splits quantities, SA portions, aliases and fuzzy matches into diary entries (with a preview you can edit or remove before logging). Nothing leaves the phone; optional voice input uses the browser's Web Speech API where available. |
-| **SA Plate Balance** | A live score of the day's plates against the South African Food-Based Dietary Guidelines (5 veg & fruit, 6 starch, 3 protein, 2 dairy, extras kept in check — extras are counted, never banned). Shows a donut, per-group progress and one gentle next-step nudge. |
+| **Kiff Quick Log** | Type or say a sentence the way you'd tell a friend — "2 boerie rolls and a Coke", "pap and wors", "1 cup rooibos with milk" — and a local parser splits quantities, SA portions, aliases and fuzzy matches into diary entries (with a preview you can edit or remove before logging). Typed text never leaves the phone. Optional voice input uses the browser's Web Speech API: Kiff asks for consent first, requests on-device recognition where supported, and makes clear that some browsers send voice audio to their own speech service (Kiff never receives or stores the audio). |
+| **SA Plate Balance** | A live score of the day's plates against **Kiff's own practical plate guide** (not an official prescription or medical advice): about 5 veg & fruit, 6 starch, 3 protein, 2 dairy servings a day, extras kept in check — extras are counted, never banned. Mixed dishes count toward each group they belong to (pap & wors feeds both starch and protein), and shows a donut, per-group progress and one gentle next-step nudge. |
 | **Kiff Coach** | Private, rules-based, non-shaming insights computed on-device from your last 7 days: logging rhythm, protein, water, 7-day home-BP average and weight trend. No AI bill, no cloud, no "you failed". |
-| **Weight** | Quick weigh-in, edit/delete, trend chart with an EWMA-smoothed line across 30/90/365/all ranges, goal weight line, kg/week pace and CSV export. |
+| **Weight** | Quick weigh-in (asks for the real scale number — never fills in a guess from your last weigh-in or trend), edit/delete, trend chart with an EWMA-smoothed line across 30/90/365/all ranges, goal weight line, kg/week pace and CSV export. |
 | **Blood pressure** | Systolic/diastolic/pulse diary, auto-advance inputs, live home-BP category preview, urgent-high and low prompts, medication flag, 14/30/90-day stats and chart, and a **clinic pack**: one-page PDF built on-device (with server fallback) plus clinic-friendly CSV. |
 | **Water** | Tap-a-cup logging (200/250/500/750 ml + custom), 7-day bars, streak, undo, and a giant tank you can **hold for ~1 second to lock for tiny hands** (and hold again to unlock). |
 | **Today** | One glass dashboard for the energy ring, macros, Quick Log, water, weight, BP, today's plates, Plate Balance, Kiff Coach and the arcade. |
@@ -115,6 +115,8 @@ When signed in, changes are pushed after a short debounce. Both the client and `
 - Soft deletes travel like any other record, so a delete on one device removes the record on the other.
 - Settings merge by `updatedAt` with nested `targets`/`unlock` filled from the older record when necessary.
 - The server stores the merged snapshot and returns the superset; the client merges once more with anything logged while the request was in flight.
+- The server-side read-merge-write runs inside one Postgres transaction (`INSERT … ON CONFLICT DO NOTHING` for a first sync, then `SELECT … FOR UPDATE`), so two devices syncing at the same moment cannot overwrite each other's records.
+- Incoming payloads are deeply validated record by record with `zod` (`src/lib/validation.ts`): real ISO dates, id/length limits, enums, numeric ranges, diastolic below systolic; unknown keys are stripped and malformed records reject the whole backup with a clear message.
 - Registering or signing in **never replaces** guest logs: existing device data is merged into the account and back. Signing out keeps data on the device.
 
 The server handles Postgres JSONB being returned as an object or a JSON string (a real bug found by testing against PGlite's wire protocol).
@@ -126,12 +128,13 @@ The server handles Postgres JSONB being returned as an object or a JSON string (
 - Sessions: HS256 JWT (`jose`) in an `httpOnly`, `SameSite=Lax`, `Secure` (production) cookie, 30-day expiry.
 - Registration/login are rate-limited per IP (in-memory, per warm instance).
 - Sync is scoped to the signed-in user's own snapshot row. Deleting an account removes `kiff_users` + `kiff_snapshots` (cascade) and wipes the local device copy.
-- `zod` validates request bodies; `assertSnapshot` validates/normalises import + sync payloads with size limits.
+- `zod` validates request bodies; `assertSnapshot` deeply validates/normalises import + sync payloads record by record (real dates, ranges, enums, lengths) with size limits.
 
 ### Offline & PWA
 
 - `public/sw.js`: precaches the offline page, manifest and icons; cache-first for `/_next/static`, fonts and icons; network-first with cache fallback for navigations and RSC payloads; never caches `/api/*` or non-GET requests.
 - When offline, `AppShell` converts `<Link>` taps into full navigations so the service worker can answer with cached HTML. A visible "Offline" chip and banner confirm that logging still works; sync catches up on reconnect.
+- Local persistence failures are never silent: a failed IndexedDB read shows an error without overwriting the saved copy (in-memory edits are merged back on retry), and write failures (quota/blocked storage) keep a persistent warning with a **Retry** button until saving works again.
 - `public/manifest.webmanifest` with icons, theme colour, five app shortcuts (Food, Quick log, Blood pressure, Water, Trends) and standalone display; `src/app/icon.png` favicon; `public/offline.html` fallback.
 
 ### Exports
@@ -181,16 +184,16 @@ npm run start
 
 ```bash
 npm run build
-node scripts/e2e.mjs                 # guest mode: 27 checks
+node scripts/e2e.mjs                 # guest mode: 29 checks
 # with cloud sync (any Postgres, e.g. local or Neon):
-DATABASE_URL="postgres://..." AUTH_SECRET="at-least-16-chars-long" node scripts/e2e.mjs   # 30 checks
+DATABASE_URL="postgres://..." AUTH_SECRET="at-least-16-chars-long" node scripts/e2e.mjs   # 32 checks
 ```
 
 What it actually exercises (mobile viewport 390×844, touch, `en-ZA`, Africa/Johannesburg):
 
 - Onboarding with kJ default, guest entry.
-- Today quick water, **Kiff Quick Log** parsing "2 eggs and brown bread" into diary entries, **SA Plate Balance** score + all five groups, and **Kiff Coach** cards.
-- Food search/add (wors), quick add + delete, weigh-in, BP validation + save, category preview.
+- Today quick water, **Kiff Quick Log** parsing "2 eggs and brown bread" into diary entries, **SA Plate Balance** score + all five groups, **Kiff Coach** cards, quick weigh-in modal validation (no pre-filled guess) and voice consent gating + privacy note.
+- Food search/add (wors), quick add + delete, weigh-in, BP validation + save, category preview including mixed 160/55 flagged "Mixed" with per-number out-of-range labels.
 - Clinic PDF and CSV downloads validated by file contents/size; weight and food/water CSV exports.
 - Water cups, **hold-to-lock** (900 ms) blocking cups, hold-to-unlock, goal celebration, Water Hoops unlock and gameplay.
 - Trends sections and range switching; **Adaptive maintenance** (estimate or honest "what it needs" state), **weekly digest** tiles and a real **shareable PNG card** download (>8 KB); settings name/targets validation, kJ↔kcal round-trip, dark mode, JSON backup export, idempotent merge import.
@@ -206,7 +209,7 @@ What it actually exercises (mobile viewport 390×844, touch, `en-ZA`, Africa/Joh
 E2E_BASE=http://127.0.0.1:3100 npm run test:responsive   # 56 route×size checks, 0 issues
 ```
 
-**Last verified results (1 Jan 2027, liquid-glass polish + new features):** typecheck, lint and production build pass; unit tests **86/86 passed** (8 files, including Quick Log parsing, plate balance, coach insights, digest and adaptive maintenance); E2E **30/30 passed** with cloud sync enabled against a Postgres-wire-compatible server (PGlite over TCP) using the same `postgres` client and schema; responsive audit **56/56 passed** across all 8 routes × 7 widths (320–1440 px, 0 overflow, 0 console errors); guest-mode E2E and the responsive audit re-run against the live Vercel deployment after release.
+**Last verified results (2 Jan 2027, correctness & data-integrity pass):** typecheck, lint and production build pass; unit tests **117/117 passed** without a database (13 files; **120/120** including the 3 Postgres sync-integration tests when `DATABASE_URL` is set), adding regression coverage for BP mixed readings and per-number out-of-range labels, Quick Log aliases/compounds/uncertainty, 146-food macro-vs-kJ consistency, Plate Balance mixed dishes, adaptive maintenance partial days, local IndexedDB failure/retry handling, voice consent/privacy copy, deep `zod` snapshot validation and atomic sync merging; E2E **29/29 guest** and **32/32 cloud** passed (cloud against PGlite over TCP using the same `postgres` client and schema); responsive audit **56/56 passed** across all 8 routes × 7 widths (320–1440 px, 0 overflow, 0 console errors); guest-mode E2E and the responsive audit re-run against the live Vercel deployment after release.
 
 ---
 

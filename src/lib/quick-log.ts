@@ -48,7 +48,6 @@ const ALIASES: Record<string, string> = {
   wors: "sa-boerewors",
   "boerie roll": "sa-boerie-roll",
   "boerie rolls": "sa-boerie-roll",
-  "boerie roll and chips": "sa-boerie-roll",
   pap: "sa-pap-soft",
   "stywe pap": "sa-phutu",
   phutu: "sa-phutu",
@@ -86,7 +85,6 @@ const ALIASES: Record<string, string> = {
   "brown bread": "sa-bread-brown",
   "wholewheat bread": "sa-bread-brown",
   milk: "sa-milk-full",
-  "full cream milk": "sa-pn-p-milk",
   tea: "sa-rooibos",
   rooibos: "sa-rooibos",
   coffee: "sa-coffee-black",
@@ -122,6 +120,23 @@ const ALIASES: Record<string, string> = {
   "sweet potato": "sa-sweet-potato",
   samp: "sa-samp-beans",
   "samp and beans": "sa-samp-beans",
+  "samp & beans": "sa-samp-beans",
+  "pap and wors": "sa-pap-wors",
+  "pap & wors": "sa-pap-wors",
+  "pap with wors": "sa-pap-wors",
+  "pap en wors": "sa-pap-wors",
+  "vetkoek and mince": "sa-vetkoek-mince",
+  "vetkoek & mince": "sa-vetkoek-mince",
+  "russian and chips": "sa-russian-chips",
+  "russian & chips": "sa-russian-chips",
+  "cheese and tomato sandwich": "sa-cheese-tomato-sandwich",
+  "cheese & tomato sandwich": "sa-cheese-tomato-sandwich",
+  "cheese sandwich": "sa-cheese-tomato-sandwich",
+  "chicken curry and rice": "sa-curry-rice",
+  "chicken curry & rice": "sa-curry-rice",
+  "curry and rice": "sa-curry-rice",
+  "low fat milk": "sa-milk-lowfat",
+  "full cream milk": "sa-milk-full",
   water: "sa-water",
   beer: "sa-beer-lager",
   wine: "sa-wine-white",
@@ -145,7 +160,6 @@ const ALIASES: Record<string, string> = {
   "baked beans": "sa-koo-beans",
   "beans on toast": "sa-baked-beans-toast",
   "peanut butter": "sa-black-cat-pb",
-  "peanut butter sandwich": "sa-cheese-tomato-sandwich",
   oats: "sa-jungle-oats",
   porridge: "sa-pap-soft",
   "corn flakes": "sa-corn-flakes",
@@ -186,6 +200,33 @@ const ALIASES: Record<string, string> = {
   "chicken wrap": "sa-chicken-wrap",
   "dried mango": "sa-dried-mango",
 };
+
+/**
+ * Broad, generic words (a "cooldrink" could be Coke, Fanta or squash) are
+ * still matched as a best guess so logging stays quick, but never with the
+ * confidence of a specific brand or dish.
+ */
+const AMBIGUOUS_ALIAS_CONFIDENCE: Record<string, number> = {
+  cooldrink: 0.55,
+  "cold drink": 0.55,
+  coldrink: 0.55,
+  bunny: 0.6,
+  "bunny chow": 0.6,
+  curry: 0.62,
+  salad: 0.64,
+  chicken: 0.68,
+  steak: 0.7,
+  pie: 0.72,
+  cheese: 0.8,
+  milk: 0.82,
+  tea: 0.85,
+  coffee: 0.85,
+  "peanut butter": 0.85,
+};
+
+function aliasConfidence(key: string): number {
+  return AMBIGUOUS_ALIAS_CONFIDENCE[key] ?? 0.98;
+}
 
 const NUMBER_WORDS: Record<string, number> = {
   a: 1,
@@ -381,23 +422,36 @@ function matchFood(name: string, foods: FoodItem[]): { food: FoodItem; confidenc
   for (const key of aliasKeys) {
     if (clean === key || clean === `${key}s`) {
       const f = byId.get(ALIASES[key]);
-      if (f) return { food: f, confidence: 0.98 };
+      if (f) return { food: f, confidence: aliasConfidence(key) };
     }
   }
-  // Alias contained as a whole phrase ("large coke" → coke)
+  // Alias contained as a whole phrase ("coffee with milk" inside a longer phrase).
   for (const key of aliasKeys) {
     if (key.length < 4) continue;
     const re = new RegExp(`(^|\\s)${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`);
     if (re.test(clean) && key.split(" ").length >= 2) {
       const f = byId.get(ALIASES[key]);
-      if (f) return { food: f, confidence: 0.9 };
+      if (f) return { food: f, confidence: Math.min(0.85, aliasConfidence(key)) };
     }
   }
 
   const qTokens = tokensOf(clean).filter((t) => !STOP.has(t));
   if (!qTokens.length) return null;
 
-  let best: { food: FoodItem; score: number; coverage: number } | null = null;
+  // 2. Alias after filler words are removed ("large coke" → "coke").
+  const core = qTokens.join(" ");
+  if (core !== clean) {
+    for (const key of aliasKeys) {
+      if (core === key || core === `${key}s`) {
+        const f = byId.get(ALIASES[key]);
+        if (f) return { food: f, confidence: Math.min(0.85, aliasConfidence(key)) };
+      }
+    }
+  }
+
+  // 3. Fuzzy / partial match against the food table. Capped below "high"
+  // confidence so a guess always reads as a guess in the preview.
+  let best: { food: FoodItem; score: number; coverage: number; exactName: boolean } | null = null;
   for (const food of foods) {
     const fTokens = foodSearchBlob(food).filter((t) => !STOP.has(t));
     if (!fTokens.length) continue;
@@ -408,16 +462,17 @@ function matchFood(name: string, foods: FoodItem[]): { food: FoodItem; confidenc
     if (matched === 0) continue;
     const coverage = matched / qTokens.length;
     const nameNorm = normalise(food.name);
-    const exact = nameNorm === clean || nameNorm.startsWith(clean + " ") || clean.startsWith(nameNorm);
-    const aliasExact = ALIASES[clean] === food.id;
+    const exactName = nameNorm === clean;
+    const exact = exactName || nameNorm.startsWith(clean + " ") || clean.startsWith(nameNorm);
     const brandHit = food.brand && tokensOf(food.brand).some((bt) => qTokens.some((qt) => tokenMatches(qt, bt)));
     const extra = fTokens.length > 0 ? matched / Math.max(qTokens.length, fTokens.length) : 0;
-    const score = coverage * 0.72 + extra * 0.18 + (exact ? 0.2 : 0) + (aliasExact ? 0.4 : 0) + (brandHit ? 0.06 : 0);
-    if (coverage < 0.5 && !aliasExact) continue;
-    if (!best || score > best.score) best = { food, score, coverage };
+    const score = coverage * 0.72 + extra * 0.18 + (exact ? 0.2 : 0) + (brandHit ? 0.06 : 0);
+    if (coverage < 0.5) continue;
+    if (!best || score > best.score) best = { food, score, coverage, exactName };
   }
   if (!best || best.score < 0.42) return null;
-  return { food: best.food, confidence: Math.min(0.97, Math.max(0.5, best.score)) };
+  const ceiling = best.exactName ? 0.95 : 0.85;
+  return { food: best.food, confidence: Math.min(ceiling, Math.max(0.45, best.score)) };
 }
 
 function cleanName(raw: string): string {
@@ -550,48 +605,119 @@ function toItem(chunk: Chunk, food: FoodItem): QuickLogMatch {
   };
 }
 
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function normaliseKey(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Protect known compound dish names (for example "pap and wors",
+ * "cheese & tomato sandwich", "coffee with milk") from being torn apart by the
+ * generic "and"/"&"/with splitters. Returns placeholder text plus the phrases.
+ */
+function protectKnownPhrases(text: string): { text: string; placeholders: string[] } {
+  let out = text;
+  const placeholders: string[] = [];
+  const keys = Object.keys(ALIASES)
+    .map(normaliseKey)
+    .filter((k) => /(^|\s)(?:and|with|&)(\s|$)/.test(k) && !k.includes(","))
+    .sort((a, b) => b.length - a.length);
+  for (const key of keys) {
+    const flexible = key.split(" ").map(escapeRegExp).join("\\s+");
+    const re = new RegExp(`(^|[^a-z0-9])(${flexible})(?=$|[^a-z0-9])`, "gi");
+    out = out.replace(re, (_match, lead: string) => {
+      const idx = placeholders.length;
+      placeholders.push(key);
+      return `${lead}zzk${idx}zz`;
+    });
+  }
+  return { text: out, placeholders };
+}
+
+function restorePhrases(text: string, placeholders: string[]): string {
+  return text.replace(/zzk(\d+)zz/g, (match, idx) => placeholders[Number(idx)] ?? match);
+}
+
+function leadingQuantity(text: string): number {
+  const toks = normalise(text).split(" ").filter(Boolean);
+  if (toks[0] === "half" && toks[1] === "a") return 0.5;
+  const n = parseQtyWord(toks[0] ?? "");
+  return n !== null && n > 0 ? n : 1;
+}
+
+/** Turn a composite phrase into its component foods so nutrition isn't guessed as one dish. */
+function expandCompoundRecipe(chunk: string): string[] {
+  const norm = normalise(chunk);
+  const pb = norm.match(/^(?:(\d+(?:[.,]\d+)?|[a-z]+)\s+)?(?:a\s+)?peanut butter sandwich(?:es)?$/);
+  if (pb) {
+    const qty = pb[1] ? parseQtyWord(pb[1]) ?? 1 : 1;
+    return [`${qty * 2} slices brown bread`, `${qty * 2} tbsp peanut butter`];
+  }
+  return [chunk];
+}
+
 function splitChunks(input: string): string[] {
-  const cleaned = input
+  // Keep decimal commas ("1,5 cups") intact before treating commas as separators.
+  const decimalFixed = input.replace(/(\d),(\d)/g, "$1.$2");
+  const base = decimalFixed
     .replace(/\r/g, "\n")
-    .replace(/\s*\+\s*/g, " , ")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+  if (!base) return [];
+
+  const protectedText = protectKnownPhrases(base);
+  const text = protectedText.text
+    .replace(/\+/g, ",")
     .replace(/[;\n]/g, ",")
     .replace(/\band\b/gi, ",")
     .replace(/\bplus\b/gi, ",")
-    .replace(/\s*&\s*/g, " & ");
-  // "with" splits into an accompaniment unless the whole phrase is a known dish.
-  const withSplit: string[] = [];
-  for (const part of cleaned.split(",")) {
-    const p = part.trim();
-    if (!p) continue;
-    const norm = normalise(p);
-    if (/\bwith\b/i.test(p) && !(norm in ALIASES) && !/coffee with milk/i.test(p)) {
-      const bits = p.split(/\bwith\b/i);
-      for (const b of bits) if (b.trim()) withSplit.push(b.trim());
-    } else {
-      withSplit.push(p);
-    }
-  }
-  const joined = withSplit.join(",");
-  // Keep known compound names intact after splitting.
+    .replace(/\s*&\s*/g, ",");
+
   const chunks: string[] = [];
-  for (const piece of joined.split(",")) {
-    const p = piece.trim();
-    if (!p) continue;
-    // "pap & wors" is a real dish; check if that exact phrase exists before splitting further.
-    if (p.includes("&")) {
-      const whole = matchFood(cleanName(p), SEED_FOODS);
-      if (whole && whole.confidence >= 0.8 && /pap\s*&\s*wors|samp\s*&\s*beans|cheese\s*&\s*tomato/.test(p)) {
-        chunks.push(p);
+  for (const rawPart of text.split(",")) {
+    const part = rawPart.replace(/^(?:and|also|then)\s+/, "").trim();
+    if (!part) continue;
+    // "with" splits into an accompaniment unless the whole phrase is a known
+    // compound. A splash of milk in tea/rooibos/coffee is ~30 ml per cup, not
+    // a full 250 ml glass of milk.
+    if (/\bwith\b/i.test(part)) {
+      const bits = part.split(/\bwith\b/i).map((b) => b.trim());
+      const first = bits[0];
+      const right = bits.slice(1).join(" ").trim();
+      if (first && right) {
+        const restoredFirst = restorePhrases(first, protectedText.placeholders);
+        const rightNorm = normalise(right);
+        const baseIsHotDrink = /\b(rooibos|tea|coffee)\b/i.test(restoredFirst);
+        if (baseIsHotDrink && /^(?:a\s+|some\s+)?(?:milk|low fat milk|full cream milk|fresh milk)$/.test(rightNorm)) {
+          const qty = leadingQuantity(restoredFirst);
+          const ml = Math.round(Math.max(15, Math.min(250, 30 * qty)));
+          chunks.push(first, `${ml} ml ${rightNorm}`);
+        } else {
+          chunks.push(first, right);
+        }
         continue;
       }
-      for (const sub of p.split("&")) {
-        if (sub.trim()) chunks.push(sub.trim());
-      }
-    } else {
-      chunks.push(p);
     }
+    chunks.push(part);
   }
-  return chunks.map((c) => c.replace(/^(?:and|also|then)\s+/, "").trim()).filter(Boolean);
+
+  const expanded: string[] = [];
+  for (const chunk of chunks) {
+    const restored = restorePhrases(chunk, protectedText.placeholders).replace(/\s+/g, " ").trim();
+    if (restored) expanded.push(...expandCompoundRecipe(restored));
+  }
+  return expanded;
 }
 
 /** Parse free text into matched foods and unmatched fragments. */

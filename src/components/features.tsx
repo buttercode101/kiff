@@ -21,7 +21,7 @@ import { useKiff } from "@/lib/store";
 import { todayISO } from "@/lib/date";
 import { formatEnergy } from "@/lib/units";
 import { parseQuickLog, QUICK_LOG_EXAMPLES } from "@/lib/quick-log";
-import { plateBalance, PLATE_DEF_BY_KEY } from "@/lib/plate";
+import { plateBalance } from "@/lib/plate";
 import { buildInsights, weeklyDigest, type CoachIcon } from "@/lib/insights";
 import { loggingStreak, smoothWeights } from "@/lib/trend";
 import { shareProgressCard } from "@/lib/share-card";
@@ -35,7 +35,7 @@ const emptySubscribe = () => () => undefined;
 function useMounted(): boolean {
   return useSyncExternalStore(emptySubscribe, () => true, () => false);
 }
-import { Segmented } from "./ui";
+import { Modal, Segmented } from "./ui";
 
 /* ------------------------------ Quick Log ------------------------------ */
 
@@ -45,8 +45,10 @@ interface SpeechRecognitionLike {
   interimResults: boolean;
   maxAlternatives: number;
   continuous: boolean;
+  /** Experimental: keep recognition on-device where the browser supports it. */
+  processLocally?: boolean;
   onresult: ((e: SpeechResultLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((e?: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -62,8 +64,11 @@ function defaultMealNow(): Meal {
 
 /**
  * Kiff Quick Log — type or dictate a meal in plain language ("2 boerie rolls
- * and a Coke"). 100% on-device parsing against the SA food table. You see
- * exactly what will be logged before anything is saved.
+ * and a Coke"). Parsing happens on-device against the SA food table. Voice text
+ * comes from the browser's Web Speech API: Kiff asks for on-device recognition
+ * where supported and asks for consent first because some browsers send audio
+ * to their own speech service. You see exactly what will be logged before
+ * anything is saved.
  */
 export function QuickLog({ date, onLogged, autoFocus = false }: { date?: string; onLogged?: () => void; autoFocus?: boolean }) {
   const customFoods = useKiff((s) => s.data.foods);
@@ -76,6 +81,9 @@ export function QuickLog({ date, onLogged, autoFocus = false }: { date?: string;
   const [meal, setMeal] = useState<Meal>(() => defaultMealNow());
   const [excluded, setExcluded] = useState<{ text: string; ids: number[] }>({ text: "", ids: [] });
   const [listening, setListening] = useState(false);
+  const [voiceSheetOpen, setVoiceSheetOpen] = useState(false);
+  const [voiceConsent, setVoiceConsent] = useState(false);
+  const [voiceAck, setVoiceAck] = useState(false);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const day = date ?? todayISO();
 
@@ -92,12 +100,7 @@ export function QuickLog({ date, onLogged, autoFocus = false }: { date?: string;
     mounted &&
     typeof ((window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition ?? (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition) === "function";
 
-  const toggleVoice = () => {
-    if (listening) {
-      recRef.current?.stop();
-      setListening(false);
-      return;
-    }
+  const startVoice = () => {
     const w = window as unknown as {
       webkitSpeechRecognition?: new () => SpeechRecognitionLike;
       SpeechRecognition?: new () => SpeechRecognitionLike;
@@ -113,18 +116,41 @@ export function QuickLog({ date, onLogged, autoFocus = false }: { date?: string;
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       rec.continuous = false;
+      // Ask for on-device recognition where the browser supports it. We never
+      // claim voice audio stays on-device: support varies by browser/device.
+      if ("processLocally" in rec) rec.processLocally = true;
       rec.onresult = (e) => {
         const said = e.results?.[0]?.[0]?.transcript ?? "";
         if (said) setText((t) => (t ? `${t} ${said}` : said));
       };
-      rec.onerror = () => setListening(false);
+      rec.onerror = (e) => {
+        setListening(false);
+        if (e?.error === "language-not-supported" || e?.error === "language-unavailable") {
+          notify("On-device speech isn't available for this language here. You can keep typing instead.", "info");
+        }
+      };
       rec.onend = () => setListening(false);
       recRef.current = rec;
       rec.start();
       setListening(true);
     } catch {
       setListening(false);
+      notify("Voice typing couldn't start — keyboard works just as well.", "info");
     }
+  };
+
+  const toggleVoice = () => {
+    if (listening) {
+      recRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    if (!voiceConsent) {
+      setVoiceAck(false);
+      setVoiceSheetOpen(true);
+      return;
+    }
+    startVoice();
   };
 
   const confirm = () => {
@@ -272,10 +298,52 @@ export function QuickLog({ date, onLogged, autoFocus = false }: { date?: string;
           ) : null}
         </div>
       )}
-      <p className="muted mt-2 flex items-center gap-1.5 text-[11px] font-semibold">
+      <p className="muted mt-2 flex items-center gap-1.5 text-[11px] font-semibold" data-testid="quick-log-privacy-note">
         <Info size={12} className="flex-none" />
-        Understands SA portions and brands. Nothing leaves your phone.
+        Understands SA portions and brands. Typed text stays on this device; voice uses your browser&apos;s speech service and asks first.
       </p>
+
+      <Modal open={voiceSheetOpen} onClose={() => setVoiceSheetOpen(false)} title="Voice typing & your privacy" size="sm">
+        <div className="space-y-3 text-sm font-medium leading-relaxed">
+          <p data-testid="voice-consent">
+            Kiff uses your browser&apos;s speech recognition to turn your voice into text. Where your browser supports on-device
+            recognition, Kiff asks it to keep speech on-device.
+          </p>
+          <p className="muted">
+            Many browsers (including Chrome on some phones) send audio to their own speech service to transcribe it. Kiff never
+            receives or stores your recording — only the text it produces. You can always type instead.
+          </p>
+          <label className="flex items-start gap-2.5 rounded-2xl border border-line/70 bg-[var(--glass-soft)] p-3 text-xs font-semibold">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 flex-none accent-[#ff5a36]"
+              checked={voiceAck}
+              onChange={(e) => setVoiceAck(e.target.checked)}
+              data-testid="voice-consent-check"
+            />
+            <span>I understand my browser may send voice audio to its speech service to transcribe it.</span>
+          </label>
+          <div className="flex gap-2">
+            <button type="button" className="btn btn-ghost flex-1" onClick={() => setVoiceSheetOpen(false)} data-testid="voice-consent-cancel">
+              Not now
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary flex-1"
+              disabled={!voiceAck}
+              onClick={() => {
+                setVoiceConsent(true);
+                setVoiceSheetOpen(false);
+                setVoiceAck(false);
+                startVoice();
+              }}
+              data-testid="voice-consent-allow"
+            >
+              Allow voice typing
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -317,13 +385,13 @@ export function PlateBalanceCard({ date }: { date?: string }) {
     <section className="card p-4 sm:p-5" aria-label="Plate balance" data-testid="plate-balance">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="kicker">SA food-based guidelines</p>
+          <p className="kicker">Kiff&apos;s practical plate guide</p>
           <h2 className="mt-0.5 flex items-center gap-2 font-display text-lg font-extrabold leading-tight">
             <UtensilsCrossed size={18} className="text-spinach" /> Plate balance
           </h2>
         </div>
         <span className="chip" data-testid="plate-score">
-          {plate.loggedItems === 0 ? "Waiting for food" : `${plate.score}% of daily guide`}
+          {plate.loggedItems === 0 ? "Waiting for food" : `${plate.score}% of Kiff's guide`}
         </span>
       </div>
 
@@ -391,8 +459,9 @@ export function PlateBalanceCard({ date }: { date?: string }) {
         {plate.highlight}
       </p>
       <p className="muted mt-1.5 text-[11px] font-semibold leading-relaxed">
-        Guide only: 5 veg &amp; fruit, 6 starch, 3 protein, 2 dairy a day. Extras are the fun stuff — counted, never banned.{" "}
-        {PLATE_DEF_BY_KEY.veg.short} first.
+        Kiff&apos;s own practical guide — not an official prescription or medical advice. It aims for about 5 veg &amp; fruit, 6 starch, 3 protein
+        and 2 dairy servings a day. Mixed dishes (like pap &amp; wors) count toward each group they belong to, and extras are the fun stuff —
+        counted, never banned.
       </p>
     </section>
   );

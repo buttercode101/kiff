@@ -48,8 +48,10 @@ export default function PrivacyPage() {
       <div className="stagger space-y-4">
         <Block icon={<CloudOff size={19} />} title="Guest mode = local-first">
           <p>
-            If you never create an account, nothing you log leaves your device. Food logs, weights, blood-pressure readings, water logs, custom foods, favourites and
-            settings live in this browser&apos;s own database (IndexedDB), and the app works offline once it has loaded.
+            If you never create an account, nothing you log leaves your device — with one optional exception: if you tap the mic for voice typing, your browser&apos;s
+            speech recognition may send audio to its speech service to transcribe it (Kiff asks for your consent first and requests on-device recognition where
+            supported). Food logs, weights, blood-pressure readings, water logs, custom foods, favourites and settings live in this browser&apos;s own database
+            (IndexedDB), and the app works offline once it has loaded.
           </p>
           <p>
             That also means: clearing this browser&apos;s site data, using private browsing, or switching phones will make guest data disappear. Export a JSON backup
@@ -87,6 +89,11 @@ export default function PrivacyPage() {
                   <td className="px-3 py-2.5 font-bold text-ink">Session cookie (<code className="rounded bg-chip px-1 py-0.5 text-xs">kiff_session</code>)</td>
                   <td className="px-3 py-2.5">Your browser — only when signed in</td>
                   <td className="px-3 py-2.5">Keeps you signed in. It is httpOnly, SameSite=Lax and expires after 30 days.</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2.5 font-bold text-ink">Voice audio (only if you tap the mic and consent)</td>
+                  <td className="px-3 py-2.5">Your browser&apos;s speech service — on-device where supported, otherwise a remote service</td>
+                  <td className="px-3 py-2.5">To turn speech into text. Kiff never receives or stores the audio; only the transcript lands in the quick-log box.</td>
                 </tr>
                 <tr>
                   <td className="px-3 py-2.5 font-bold text-ink">Barcode digits you choose to look up</td>

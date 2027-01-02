@@ -13,7 +13,7 @@ import type {
   WaterLog,
   WeightEntry,
 } from "./types";
-import { clearDB, loadSnapshotFromDB, saveSnapshotToDB } from "./db";
+import { clearDB, describeStorageError, readSnapshotFromDB, saveSnapshotToDB } from "./db";
 import { mergeSnapshots } from "./merge";
 import { todayISO } from "./date";
 import { clamp, round1 } from "./units";
@@ -49,12 +49,16 @@ interface AuthState {
 interface KiffState {
   hydrated: boolean;
   data: KiffSnapshot;
+  /** Last local-storage failure, surfaced as a persistent warning until resolved. */
+  storageError: string | null;
+  storageErrorKind: "read" | "write" | null;
   auth: AuthState;
   toast: Toast | null;
   /** Transient celebration flag consumed by Today page */
   celebration: string | null;
 
   init: () => Promise<void>;
+  retryStorage: () => Promise<void>;
   notify: (message: string, tone?: Toast["tone"]) => void;
   dismissToast: () => void;
   celebrate: (message: string) => void;
@@ -90,7 +94,7 @@ interface KiffState {
 
   // data
   importSnapshot: (incoming: Partial<KiffSnapshot>, mode: "merge" | "replace") => void;
-  resetLocal: () => Promise<void>;
+  resetLocal: () => Promise<boolean>;
 
   // auth + sync
   refreshAuth: () => Promise<void>;
@@ -108,11 +112,31 @@ function snapshotOf(state: KiffState): KiffSnapshot {
   return state.data;
 }
 
-async function persist(snapshot: KiffSnapshot) {
-  await saveSnapshotToDB(snapshot);
-}
-
 export const useKiff = create<KiffState>((set, get) => {
+  // If the initial read failed we keep the existing on-disk copy untouched until
+  // a retry succeeds, and merge any in-memory edits made in the meantime.
+  let storageReadFailed = false;
+  let unsavedChanges = false;
+
+  const persist = async (snapshot: KiffSnapshot): Promise<boolean> => {
+    if (storageReadFailed) {
+      unsavedChanges = true;
+      return false;
+    }
+    const result = await saveSnapshotToDB(snapshot);
+    if (result.ok) {
+      unsavedChanges = false;
+      if (get().storageError) set({ storageError: null, storageErrorKind: null });
+      return true;
+    }
+    unsavedChanges = true;
+    const message = result.unavailable
+      ? "This browser isn't letting Kiff use local storage, so changes will only last for this tab. Export a backup before closing it."
+      : describeStorageError(result.error);
+    set({ storageError: message, storageErrorKind: "write" });
+    return false;
+  };
+
   const commit = (updater: (data: KiffSnapshot) => KiffSnapshot, opts: { sync?: boolean } = {}) => {
     const next = updater(get().data);
     set({ data: next });
@@ -141,14 +165,37 @@ export const useKiff = create<KiffState>((set, get) => {
   return {
     hydrated: false,
     data: defaultSnapshot(),
+    storageError: null,
+    storageErrorKind: null,
     auth: { user: null, cloud: false, checked: false, syncing: false, lastSyncedAt: null, syncError: null },
     toast: null,
     celebration: null,
 
     init: async () => {
       if (get().hydrated) return;
-      const saved = await loadSnapshotFromDB();
-      set({ data: normaliseSnapshot(saved), hydrated: true });
+      const read = await readSnapshotFromDB();
+      if (read.status === "ok") {
+        set({ data: normaliseSnapshot(read.snapshot), hydrated: true });
+      } else if (read.status === "error") {
+        storageReadFailed = true;
+        set({
+          data: normaliseSnapshot(null),
+          hydrated: true,
+          storageError:
+            "Kiff couldn't read the data saved on this device, so it opened an empty page instead of overwriting your saved logs. Tap Retry to try reading them again.",
+          storageErrorKind: "read",
+        });
+      } else if (read.status === "unavailable") {
+        set({
+          data: normaliseSnapshot(null),
+          hydrated: true,
+          storageError:
+            "This browser isn't letting Kiff use local storage, so changes will only last for this tab. Export a backup before closing it.",
+          storageErrorKind: "write",
+        });
+      } else {
+        set({ data: normaliseSnapshot(null), hydrated: true });
+      }
       try {
         if (typeof navigator !== "undefined" && navigator.storage?.persist) {
           void navigator.storage.persist().catch(() => undefined);
@@ -162,6 +209,31 @@ export const useKiff = create<KiffState>((set, get) => {
           if (get().auth.user) void get().syncNow({ silent: true });
         });
       }
+    },
+
+    retryStorage: async () => {
+      if (storageReadFailed) {
+        const read = await readSnapshotFromDB();
+        if (read.status === "ok" || read.status === "empty") {
+          const saved = read.status === "ok" ? normaliseSnapshot(read.snapshot) : normaliseSnapshot(null);
+          // Anything logged while the read was blocked lives only in memory;
+          // merge it with the recovered snapshot instead of dropping either.
+          const next = unsavedChanges ? normaliseSnapshot(mergeSnapshots(saved, get().data)) : saved;
+          storageReadFailed = false;
+          set({ data: next });
+          const ok = await persist(next);
+          if (ok) get().notify("Local storage is working again. Your saved logs are back.", "good");
+          return;
+        }
+        set({
+          storageError:
+            "Still couldn't read local storage. Your saved data has not been overwritten — try again. Your changes stay in this tab for now.",
+          storageErrorKind: "read",
+        });
+        return;
+      }
+      const ok = await persist(get().data);
+      if (ok) get().notify("Saved on this device again.", "good");
     },
 
     notify: (message, tone = "info") => {
@@ -392,12 +464,15 @@ export const useKiff = create<KiffState>((set, get) => {
         // ignore
       }
       if (syncTimer) clearTimeout(syncTimer);
-      await clearDB();
+      const cleared = await clearDB();
+      storageReadFailed = false;
+      unsavedChanges = false;
       set({
         data: { ...defaultSnapshot(), settings: { ...defaultSettings(), updatedAt: Date.now() } },
         auth: { ...get().auth, user: null, lastSyncedAt: null, syncError: null },
       });
-      await saveSnapshotToDB(get().data);
+      const saved = await persist(get().data);
+      return cleared.ok !== false && saved;
     },
 
     refreshAuth: async () => {
@@ -480,11 +555,13 @@ export const useKiff = create<KiffState>((set, get) => {
       }
       if (syncTimer) clearTimeout(syncTimer);
       await clearDB();
+      storageReadFailed = false;
+      unsavedChanges = false;
       set({
         data: { ...defaultSnapshot(), settings: { ...defaultSettings(), updatedAt: Date.now() } },
         auth: { ...get().auth, user: null, lastSyncedAt: null, syncError: null },
       });
-      await saveSnapshotToDB(get().data);
+      await persist(get().data);
       return { ok: true };
     },
 

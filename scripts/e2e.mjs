@@ -189,6 +189,41 @@ try {
     return `plate ${score}, ${cards} coach card(s)`;
   });
 
+  await step("Today: quick weigh-in asks for a real weight (never guesses)", async () => {
+    await go("/");
+    const open = page.getByTestId("today-weigh-in");
+    await open.scrollIntoViewIfNeeded();
+    await open.click();
+    const input = page.getByTestId("today-weigh-input");
+    await input.waitFor();
+    assert((await input.inputValue()) === "", "quick weigh-in pre-filled a guess");
+    await input.fill("5");
+    await page.getByTestId("today-weigh-save").click();
+    await page.getByText(/between 20 and 500 kg/i).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await input.waitFor({ state: "detached" });
+    const body = await page.locator("main").innerText();
+    assert(/No weigh-ins yet/i.test(body), "invalid quick weigh-in was saved");
+    return "modal opens empty, rejects 5 kg, saves nothing";
+  });
+
+  await step("Today: voice typing asks for consent before using the mic", async () => {
+    await go("/");
+    const note = await page.getByTestId("quick-log-privacy-note").innerText();
+    assert(/Typed text stays on this device/i.test(note) && /asks first/i.test(note), `privacy note: ${note}`);
+    const mic = page.getByTestId("quick-log-voice");
+    if ((await mic.count()) === 0) return "browser has no speech API — consent modal not shown";
+    await mic.click();
+    await page.getByTestId("voice-consent").waitFor();
+    const allow = page.getByTestId("voice-consent-allow");
+    assert(await allow.isDisabled(), "Allow voice typing enabled before consent");
+    await page.getByTestId("voice-consent-check").check();
+    assert(await allow.isEnabled(), "Allow voice typing still disabled after ticking consent");
+    await page.getByTestId("voice-consent-cancel").click();
+    await page.getByTestId("voice-consent").waitFor({ state: "detached" });
+    return "consent modal gates the mic; privacy note names the speech service";
+  });
+
   // ------------------------------------------------------------------ Food: search + add
   await step("Food: search a SA staple, pick portion, add to diary", async () => {
     await nav("Food");
@@ -256,6 +291,13 @@ try {
     await page.getByTestId("bp-pulse").fill("84");
     const preview = await page.getByTestId("bp-preview").innerText();
     assert(/home target/i.test(preview), `preview should flag high home reading: ${preview}`);
+    // Discordant 160/55 must be flagged mixed, not quietly filed as low.
+    await page.getByTestId("bp-sys").fill("160");
+    await page.getByTestId("bp-dia").fill("55");
+    const mixedPreview = await page.getByTestId("bp-preview").innerText();
+    assert(/mixed/i.test(mixedPreview) && /disagree/i.test(mixedPreview), `mixed preview: ${mixedPreview}`);
+    const outLine = await page.getByTestId("bp-preview-outofrange").innerText();
+    assert(/systolic high/i.test(outLine) && /diastolic low/i.test(outLine), `out-of-range line: ${outLine}`);
     await page.getByTestId("bp-sys").fill("80");
     await page.getByTestId("bp-dia").fill("90");
     await page.getByTestId("bp-save").click();
@@ -272,6 +314,8 @@ try {
     assert(reading.replace(/\s+/g, "").includes("142/91"), `history reading: ${reading}`);
     const cat = await page.getByTestId("bp-history-category").first().innerText();
     assert(/high|above/i.test(cat), `category chip: ${cat}`);
+    const historyOut = await page.getByTestId("bp-history-outofrange").first().innerText();
+    assert(/systolic high/i.test(historyOut) && /diastolic high/i.test(historyOut), `history out-of-range line: ${historyOut}`);
     await shot("04-bp");
     return `saved ${reading.replace(/\s+/g, " ")} · ${cat.replace(/\s+/g, " ")}`;
   });

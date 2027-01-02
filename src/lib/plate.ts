@@ -2,11 +2,13 @@ import type { FoodItem, FoodLog } from "./types";
 import { SEED_BY_ID } from "@/data/foods";
 
 /**
- * Plate Balance — the South African Food-Based Dietary Guidelines, made visual.
+ * Plate Balance — a practical, SA-inspired plate guide, made visual.
  *
- * We group every logged food into one of five everyday groups and count
- * guideline "servings". It is gentle guidance, not a score or a telling-off:
- * veg & fruit are the thing to add, extras are the fun stuff that counts.
+ * Kiff's own practical guide (not an official prescription) groups logged food
+ * into five everyday groups and counts servings, split across groups when a
+ * dish genuinely spans more than one (pap & wors = starch + protein). It is
+ * gentle guidance, not a score or a telling-off: veg & fruit are the thing to
+ * add, extras are the fun stuff that counts.
  */
 
 export type PlateGroupKey = "veg" | "starch" | "protein" | "dairy" | "extras";
@@ -15,7 +17,7 @@ export interface PlateGroupDef {
   key: PlateGroupKey;
   label: string;
   short: string;
-  /** Guideline servings per day */
+  /** Practical daily serving aim in Kiff's guide */
   target: number;
   unit: string;
   color: string;
@@ -109,34 +111,192 @@ const VEG_PATTERNS: RegExp[] = [
 /** Hydration-only items don't count toward the plate. */
 const FREE_PATTERNS: RegExp[] = [/^water\b|rooibos|black\s?coffee|\btea\b(?!.*milk)|^coffee\b(?!.*milk)/];
 
-export function classifyPlateGroup(food: { id?: string; name?: string; category?: string }): PlateGroupKey | null {
+export interface PlateComponent {
+  group: PlateGroupKey;
+  /** Share of the dish belonging to this group (shares for a dish sum to 1). */
+  share: number;
+}
+
+/**
+ * Dishes that genuinely span groups. Splitting them means "pap & wors" feeds
+ * both starch and protein instead of being filed under one (or as an extra).
+ */
+const MIXED_DISHES: Record<string, PlateComponent[]> = {
+  "pap-wors": [
+    { group: "starch", share: 0.6 },
+    { group: "protein", share: 0.4 },
+  ],
+  "samp-beans": [
+    { group: "starch", share: 0.6 },
+    { group: "protein", share: 0.4 },
+  ],
+  "baked-beans-toast": [
+    { group: "starch", share: 0.5 },
+    { group: "protein", share: 0.5 },
+  ],
+  "boerie-roll": [
+    { group: "starch", share: 0.45 },
+    { group: "protein", share: 0.55 },
+  ],
+  "bunny-mutton": [
+    { group: "starch", share: 0.55 },
+    { group: "protein", share: 0.45 },
+  ],
+  "bunny-chicken": [
+    { group: "starch", share: 0.55 },
+    { group: "protein", share: 0.45 },
+  ],
+  kota: [
+    { group: "starch", share: 0.45 },
+    { group: "protein", share: 0.35 },
+    { group: "extras", share: 0.2 },
+  ],
+  gatsby: [
+    { group: "starch", share: 0.45 },
+    { group: "protein", share: 0.4 },
+    { group: "extras", share: 0.15 },
+  ],
+  "vetkoek-mince": [
+    { group: "starch", share: 0.5 },
+    { group: "protein", share: 0.5 },
+  ],
+  "russian-chips": [
+    { group: "protein", share: 0.4 },
+    { group: "extras", share: 0.6 },
+  ],
+  "curry-rice": [
+    { group: "starch", share: 0.5 },
+    { group: "protein", share: 0.5 },
+  ],
+  "durban-curry": [
+    { group: "protein", share: 0.75 },
+    { group: "extras", share: 0.25 },
+  ],
+  biryani: [
+    { group: "starch", share: 0.5 },
+    { group: "protein", share: 0.5 },
+  ],
+  "cheese-tomato-sandwich": [
+    { group: "starch", share: 0.45 },
+    { group: "dairy", share: 0.3 },
+    { group: "veg", share: 0.25 },
+  ],
+  braaibroodjie: [
+    { group: "starch", share: 0.5 },
+    { group: "dairy", share: 0.25 },
+    { group: "veg", share: 0.25 },
+  ],
+  "chicken-wrap": [
+    { group: "starch", share: 0.4 },
+    { group: "protein", share: 0.45 },
+    { group: "veg", share: 0.15 },
+  ],
+  "hot-dog": [
+    { group: "starch", share: 0.45 },
+    { group: "protein", share: 0.35 },
+    { group: "extras", share: 0.2 },
+  ],
+  cheeseburger: [
+    { group: "starch", share: 0.4 },
+    { group: "protein", share: 0.4 },
+    { group: "dairy", share: 0.2 },
+  ],
+  "chicken-burger": [
+    { group: "starch", share: 0.45 },
+    { group: "protein", share: 0.4 },
+    { group: "extras", share: 0.15 },
+  ],
+  "pizza-slice": [
+    { group: "starch", share: 0.55 },
+    { group: "dairy", share: 0.25 },
+    { group: "protein", share: 0.2 },
+  ],
+  "pie-steak": [
+    { group: "starch", share: 0.5 },
+    { group: "protein", share: 0.5 },
+  ],
+  samoosa: [
+    { group: "starch", share: 0.5 },
+    { group: "extras", share: 0.5 },
+  ],
+  vetkoek: [
+    { group: "starch", share: 0.6 },
+    { group: "extras", share: 0.4 },
+  ],
+  "fried-chicken-piece": [
+    { group: "protein", share: 0.75 },
+    { group: "extras", share: 0.25 },
+  ],
+  nuggets: [
+    { group: "protein", share: 0.6 },
+    { group: "extras", share: 0.4 },
+  ],
+  "three-bean": [
+    { group: "protein", share: 0.6 },
+    { group: "veg", share: 0.4 },
+  ],
+};
+
+function mixedDishFor(food: { id?: string; name?: string }): PlateComponent[] | null {
+  const idKey = (food.id ?? "").toLowerCase().replace(/^sa-/, "");
+  if (MIXED_DISHES[idKey]) return MIXED_DISHES[idKey];
+  const name = (food.name ?? "").toLowerCase();
+  for (const key of Object.keys(MIXED_DISHES)) {
+    const words = key.replace(/-/g, "[\\s-]+");
+    if (new RegExp(`(^|[^a-z])${words}([^a-z]|$)`).test(name)) return MIXED_DISHES[key];
+  }
+  // Common custom-food phrasings that aren't exact seed names.
+  if (/\bpap\b.*\bwors\b|\bwors\b.*\bpap\b/.test(name)) return MIXED_DISHES["pap-wors"];
+  if (/\bsamp\b.*\bbeans\b/.test(name)) return MIXED_DISHES["samp-beans"];
+  if (/\bboerie\b.*\broll\b/.test(name)) return MIXED_DISHES["boerie-roll"];
+  if (/\bcheese\b.*\btomato\b.*\bsandwich\b/.test(name)) return MIXED_DISHES["cheese-tomato-sandwich"];
+  if (/\bbunny\b/.test(name)) return MIXED_DISHES["bunny-mutton"];
+  if (/\bcurry\b.*\brice\b|\brice\b.*\bcurry\b/.test(name)) return MIXED_DISHES["curry-rice"];
+  return null;
+}
+
+/** Classify a food into every plate group it contributes to. */
+export function classifyPlateComponents(food: { id?: string; name?: string; category?: string }): PlateComponent[] {
   const name = (food.name ?? "").toLowerCase();
   const id = (food.id ?? "").toLowerCase();
   const hay = `${id.replace(/^sa-/, "").replace(/-/g, " ")} ${name}`.trim();
-  if (!hay) return null;
+  if (!hay) return [];
   // Water and unsweetened tea/coffee are free.
-  if (/^sa-water$|^water$/.test(id) || id.includes("rooibos") || /^sa-(coffee-black|rooibos)/.test(id)) return null;
+  if (/^sa-water$|^water$/.test(id) || id.includes("rooibos") || /^sa-(coffee-black|rooibos)/.test(id)) return [];
   if (food.category === "drinks" && FREE_PATTERNS.some((r) => r.test(hay)) && !/milk|sugar|hot\s?choc|juice|cola|squash/.test(hay)) {
-    return null;
+    return [];
   }
+
+  const mixed = mixedDishFor(food);
+  if (mixed) return mixed;
+
   // Explicit protein first (biltong, droëwors, baked beans are not "snacks").
-  if (/biltong|droewors|dro[eë]wors|koo\s?beans|baked\s?beans/.test(hay)) return "protein";
-  for (const r of EXTRAS_PATTERNS) if (r.test(hay)) return "extras";
-  for (const r of DAIRY_PATTERNS) if (r.test(hay)) return "dairy";
-  for (const r of PROTEIN_PATTERNS) if (r.test(hay)) return "protein";
-  // Eggs live in dairy/breakfast categories sometimes — check after extras/dairy.
-  if (/\begg/.test(hay)) return "protein";
+  if (/biltong|droewors|dro[eë]wors|koo\s?beans|baked\s?beans/.test(hay)) return [{ group: "protein", share: 1 }];
+  for (const r of EXTRAS_PATTERNS) if (r.test(hay)) return [{ group: "extras", share: 1 }];
+  for (const r of DAIRY_PATTERNS) if (r.test(hay)) return [{ group: "dairy", share: 1 }];
+  for (const r of PROTEIN_PATTERNS) if (r.test(hay)) return [{ group: "protein", share: 1 }];
+  if (/\begg/.test(hay)) return [{ group: "protein", share: 1 }];
   if (food.category === "dairy") {
-    if (/oats|cereal|corn|weet|porridge|rusk|cracker/.test(hay)) return "starch";
-    return "dairy";
+    if (/oats|cereal|corn|weet|porridge|rusk|cracker/.test(hay)) return [{ group: "starch", share: 1 }];
+    return [{ group: "dairy", share: 1 }];
   }
-  for (const r of STARCH_PATTERNS) if (r.test(hay)) return "starch";
-  if (food.category === "fresh") return "veg";
-  for (const r of VEG_PATTERNS) if (r.test(hay)) return "veg";
-  return "extras";
+  for (const r of STARCH_PATTERNS) if (r.test(hay)) return [{ group: "starch", share: 1 }];
+  if (food.category === "fresh") return [{ group: "veg", share: 1 }];
+  for (const r of VEG_PATTERNS) if (r.test(hay)) return [{ group: "veg", share: 1 }];
+  return [{ group: "extras", share: 1 }];
 }
 
-/** How many grams make one guideline serving for this food. */
+/**
+ * Primary group for simple labels/back-compat. Use classifyPlateComponents()
+ * when a dish can span multiple groups.
+ */
+export function classifyPlateGroup(food: { id?: string; name?: string; category?: string }): PlateGroupKey | null {
+  const comps = classifyPlateComponents(food);
+  if (!comps.length) return null;
+  return comps.reduce((best, c) => (c.share > best.share ? c : best), comps[0]).group;
+}
+
+/** How many grams make one serving in Kiff's practical guide for this food. */
 export function servingGramsFor(food: { id?: string; name?: string }, group: PlateGroupKey): number {
   const name = (food.name ?? "").toLowerCase();
   const id = (food.id ?? "").toLowerCase();
@@ -186,22 +346,24 @@ export interface PlateBalance {
   highlight: string;
 }
 
-function servingsForLog(log: FoodLog, knownFood?: FoodItem): { group: PlateGroupKey; servings: number } | null {
+function servingsForLog(log: FoodLog, knownFood?: FoodItem): { group: PlateGroupKey; servings: number }[] {
   const src = knownFood ?? SEED_BY_ID.get(log.foodId ?? "");
-  const group = classifyPlateGroup(src ?? { id: log.foodId, name: log.name });
-  if (!group) return null;
+  const food = src ?? { id: log.foodId, name: log.name };
+  const comps = classifyPlateComponents(food);
+  if (!comps.length) return [];
   const grams = log.grams > 0 ? log.grams : 0;
-  if (group === "extras") {
-    const servings = Math.max(0.25, log.kj / DEFAULT_KJ_PER_SERVING.extras);
-    return { group, servings };
-  }
-  if (grams > 0) {
-    const per = servingGramsFor(src ?? { id: log.foodId, name: log.name }, group);
-    return { group, servings: grams / Math.max(1, per) };
-  }
-  // Quick-add with no grams: estimate from energy so it still counts.
-  const servings = Math.max(0.25, log.kj / DEFAULT_KJ_PER_SERVING[group]);
-  return { group, servings };
+  return comps.map(({ group, share }) => {
+    if (group === "extras") {
+      const servings = grams > 0 ? Math.max(0.1, (log.kj * share) / DEFAULT_KJ_PER_SERVING.extras) : Math.max(0.25 * share, (log.kj * share) / DEFAULT_KJ_PER_SERVING.extras);
+      return { group, servings };
+    }
+    if (grams > 0) {
+      const per = servingGramsFor(food, group);
+      return { group, servings: (grams * share) / Math.max(1, per) };
+    }
+    // Quick-add with no grams: estimate from energy so it still counts.
+    return { group, servings: Math.max(0.25 * share, (log.kj * share) / DEFAULT_KJ_PER_SERVING[group]) };
+  });
 }
 
 export function plateBalance(logs: FoodLog[], date: string, foods: FoodItem[] = []): PlateBalance {
@@ -209,9 +371,9 @@ export function plateBalance(logs: FoodLog[], date: string, foods: FoodItem[] = 
   const dayLogs = logs.filter((l) => !l.deleted && l.date === date);
   const totals: Record<PlateGroupKey, number> = { veg: 0, starch: 0, protein: 0, dairy: 0, extras: 0 };
   for (const l of dayLogs) {
-    const res = servingsForLog(l, custom.get(l.foodId ?? ""));
-    if (!res) continue;
-    totals[res.group] += res.servings;
+    for (const part of servingsForLog(l, custom.get(l.foodId ?? ""))) {
+      totals[part.group] += part.servings;
+    }
   }
   const groups: PlateGroupResult[] = PLATE_DEFS.map((def) => {
     const raw = totals[def.key];

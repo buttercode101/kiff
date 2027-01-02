@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assertSnapshot, mergeSettings, mergeSnapshots } from "@/lib/merge";
+import { parseSnapshot } from "@/lib/validation";
 import { defaultSnapshot, defaultSettings, normaliseSnapshot } from "@/lib/snapshot";
 import type { KiffSnapshot, WaterLog } from "@/lib/types";
 
@@ -119,6 +120,71 @@ describe("snapshot normalisation and validation", () => {
     expect(out.version).toBe(1);
     expect(out.logs).toEqual([]);
     expect(out.settings.targets.energyKj).toBe(8400);
+  });
+
+  it("rejects malformed JSON and deeply invalid records", () => {
+    expect(() => parseSnapshot(JSON.parse("{not json"))).toThrow();
+    expect(() => parseSnapshot([])).toThrow(/object/i);
+    expect(() => parseSnapshot({ ...defaultSnapshot(), logs: "nope" })).toThrow(/array/i);
+
+    const base = defaultSnapshot();
+    const badLog = {
+      id: "l1",
+      date: "2026-02-30",
+      meal: "lunch",
+      name: "Pap",
+      grams: 200,
+      kj: 500,
+      protein: 4,
+      carbs: 25,
+      fat: 1,
+      createdAt: 1,
+      updatedAt: 1,
+    };
+    expect(() => parseSnapshot({ ...base, logs: [badLog] })).toThrow(/real date/i);
+
+    const goodLog = { ...badLog, date: "2026-02-28" };
+    expect(() => parseSnapshot({ ...base, logs: [{ ...goodLog, kj: -10 }] })).toThrow(/kj/i);
+    expect(() => parseSnapshot({ ...base, logs: [{ ...goodLog, meal: "brunch" }] })).toThrow();
+    expect(() => parseSnapshot({ ...base, logs: [{ ...goodLog, grams: Number.NaN }] })).toThrow();
+    expect(() => parseSnapshot({ ...base, logs: [{ ...goodLog, id: "" }] })).toThrow(/id/i);
+
+    const badBp = {
+      id: "b1",
+      date: "2026-12-01",
+      time: "08:00",
+      systolic: 80,
+      diastolic: 90,
+      meds: false,
+      createdAt: 1,
+      updatedAt: 1,
+    };
+    expect(() => parseSnapshot({ ...base, bps: [badBp] })).toThrow(/diastolic/i);
+    expect(() => parseSnapshot({ ...base, bps: [{ ...badBp, systolic: 80, diastolic: 50, time: "25:99" }] })).toThrow(/HH:MM/);
+
+    const badWeight = { id: "w1", date: "2026-12-01", weightKg: 5, createdAt: 1, updatedAt: 1 };
+    expect(() => parseSnapshot({ ...base, weights: [badWeight] })).toThrow(/weightKg/);
+    expect(() => parseSnapshot({ ...base, waters: [{ id: "x", date: "2026-12-01", amountMl: 0, createdAt: 1, updatedAt: 1 }] })).toThrow(/amountMl/);
+    expect(() => parseSnapshot({ ...base, settings: { ...base.settings, energyUnit: "joules" } })).toThrow();
+    expect(() => parseSnapshot({ ...base, settings: { ...base.settings, targets: { ...base.settings.targets, energyKj: -1 } } })).toThrow();
+  });
+
+  it("strips unknown keys and fills settings defaults on valid snapshots", () => {
+    const base = defaultSnapshot();
+    const snap = {
+      ...base,
+      extraTopLevel: "ignore me",
+      settings: { targets: { energyKj: 7000 } },
+      waters: [{ id: "w1", date: "2026-12-01", amountMl: 250, createdAt: 1, updatedAt: 1, sneaky: true }],
+    };
+    const out = parseSnapshot(snap);
+    expect(out.settings.targets.energyKj).toBe(7000);
+    expect(out.settings.targets.waterMl).toBe(base.settings.targets.waterMl);
+    expect(out.settings.energyUnit).toBe("kJ");
+    expect(out.settings.unlock).toEqual(defaultSettings().unlock);
+    expect(out.waters[0].amountMl).toBe(250);
+    expect("sneaky" in out.waters[0]).toBe(false);
+    expect("extraTopLevel" in out).toBe(false);
   });
 
   it("defaultSnapshot returns fresh objects each time", () => {

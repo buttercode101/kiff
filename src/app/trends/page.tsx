@@ -67,7 +67,10 @@ export default function TrendsPage() {
 
   const hasAnyData = liveWeights.length > 0 || loggedDays.length > 0 || waterDays.some((d) => d.ml > 0) || bpRange.length > 0;
 
-  const adaptive = useMemo(() => adaptiveMaintenance(logs, liveWeights, today), [logs, liveWeights, today]);
+  const adaptive = useMemo(
+    () => adaptiveMaintenance(logs, liveWeights, today, { targetKj: targets.energyKj }),
+    [logs, liveWeights, today, targets.energyKj],
+  );
   const digest = useMemo(
     () => weeklyDigest({ logs, waters, weights: liveWeights, bps, today, targets }),
     [logs, waters, liveWeights, bps, today, targets],
@@ -163,7 +166,8 @@ export default function TrendsPage() {
                 <p className="muted pb-1 text-xs font-bold">estimated daily maintenance</p>
               </div>
               <p className="muted mt-2.5 text-[0.86rem] font-medium leading-relaxed">
-                From {adaptive.loggedDays} logged days and your smoothed weight trend over {adaptive.windowDays} days
+                From {adaptive.completeDays} complete food days
+                {adaptive.partialDays > 0 ? ` (${adaptive.partialDays} partial day${adaptive.partialDays === 1 ? "" : "s"} left out of the average)` : ""} and your smoothed weight trend over {adaptive.windowDays} days
                 {" "}({adaptive.weightRateKgPerWeek > 0 ? "+" : ""}
                 {adaptive.weightRateKgPerWeek.toFixed(2)} kg/week while averaging {formatEnergy(adaptive.avgIntakeKj, unit)} a day).
                 {Math.abs(energyGap) > 750
@@ -393,6 +397,7 @@ export default function TrendsPage() {
           {bpSummary.count > 0 ? (
             <p className="muted mt-3 text-xs font-semibold">
               {bpSummary.count} reading{bpSummary.count === 1 ? "" : "s"} in the last {days} days · {bpSummary.highCount} at/above 135/85
+              {bpSummary.mixedCount > 0 ? ` · ${bpSummary.mixedCount} mixed` : ""}
               {lastBp && lastBpCat ? (
                 <>
                   {" "}· latest {lastBp.systolic}/{lastBp.diastolic}{" "}

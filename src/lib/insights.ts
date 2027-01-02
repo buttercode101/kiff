@@ -171,7 +171,7 @@ export function buildInsights(input: CoachInput, limit = 3): CoachInsight[] {
   const wStats = weightStats(weights.filter((w) => !w.deleted));
   if (wStats.count >= 3 && wStats.weeklyRate !== null) {
     const rate = wStats.weeklyRate;
-    const maint = adaptiveMaintenance(liveLogs, weights, today);
+    const maint = adaptiveMaintenance(liveLogs, weights, today, { targetKj: targets.energyKj });
     let body = `The trend line is moving ${rate <= 0 ? "down" : "up"} ${Math.abs(rate).toFixed(2)} kg a week. The dotted daily weights are noise — trust the line.`;
     if (maint) {
       body += ` Your recent intake and weight trend suggest you're maintaining around ${formatEnergy(maint.kj, unit)} a day.`;

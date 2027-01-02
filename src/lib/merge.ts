@@ -1,4 +1,5 @@
 import type { BpEntry, FoodItem, FoodLog, KiffSnapshot, Settings, WaterLog, WeightEntry } from "./types";
+import { parseSnapshot } from "./validation";
 
 /**
  * Deterministic last-write-wins merge of two snapshots, at record level.
@@ -43,26 +44,7 @@ export function mergeSnapshots(remote: KiffSnapshot, local: KiffSnapshot): KiffS
   };
 }
 
-const ARRAY_KEYS = ["foods", "logs", "weights", "bps", "waters"] as const;
-
-/** Validate + normalise untrusted snapshot input (API boundary). Throws on invalid shape. */
+/** Validate + normalise untrusted snapshot input (API/import boundary). Throws on invalid data. */
 export function assertSnapshot(value: unknown): KiffSnapshot {
-  if (!value || typeof value !== "object") throw new Error("Snapshot must be an object");
-  const v = value as Record<string, unknown>;
-  for (const k of ARRAY_KEYS) {
-    if (v[k] !== undefined && !Array.isArray(v[k])) throw new Error(`Snapshot.${k} must be an array`);
-    if (Array.isArray(v[k]) && (v[k] as unknown[]).length > 50_000) throw new Error(`Snapshot.${k} is too large`);
-  }
-  if (!v.settings || typeof v.settings !== "object") throw new Error("Snapshot.settings is required");
-  const settings = v.settings as Partial<Settings>;
-  if (!settings.targets || typeof settings.targets !== "object") throw new Error("Snapshot.settings.targets is required");
-  return {
-    version: 1,
-    settings: settings as Settings,
-    foods: (v.foods as FoodItem[]) ?? [],
-    logs: (v.logs as FoodLog[]) ?? [],
-    weights: (v.weights as WeightEntry[]) ?? [],
-    bps: (v.bps as BpEntry[]) ?? [],
-    waters: (v.waters as WaterLog[]) ?? [],
-  };
+  return parseSnapshot(value);
 }

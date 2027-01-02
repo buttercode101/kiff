@@ -1,5 +1,7 @@
 import postgres from "postgres";
 import type { AuthUser, KiffSnapshot } from "./types";
+import { mergeSnapshots } from "./merge";
+import { normaliseSnapshot } from "./snapshot";
 
 type Sql = ReturnType<typeof postgres>;
 
@@ -138,4 +140,69 @@ export async function saveSnapshot(userId: string, snapshot: KiffSnapshot): Prom
     RETURNING updated_at
   `;
   return rows[0].updated_at.toISOString();
+}
+
+export class SnapshotTooLargeError extends Error {
+  constructor() {
+    super("Snapshot too large");
+  }
+}
+
+/**
+ * Atomically merge an incoming device snapshot with the stored one.
+ *
+ * The read-merge-write happens inside one transaction with a row lock (and an
+ * insert-on-conflict for first sync), so two devices syncing at the same moment
+ * can never overwrite each other's records. If the initial INSERT wins, the
+ * incoming snapshot is stored as-is; otherwise the row is locked with SELECT
+ * ... FOR UPDATE, merged, and updated before commit.
+ */
+export async function mergeAndSaveSnapshot(
+  userId: string,
+  incoming: KiffSnapshot,
+  maxBytes: number,
+): Promise<{ snapshot: KiffSnapshot; updatedAt: string }> {
+  const sql = await db();
+  if (!sql) throw new Error("Database not configured");
+  const incomingJson = JSON.stringify(incoming);
+  if (incomingJson.length > maxBytes) throw new SnapshotTooLargeError();
+
+  return sql.begin(async (tx) => {
+    const inserted = await tx<{ updated_at: Date }[]>`
+      INSERT INTO kiff_snapshots (user_id, data, updated_at)
+      VALUES (${userId}, ${incomingJson}::jsonb, now())
+      ON CONFLICT (user_id) DO NOTHING
+      RETURNING updated_at
+    `;
+    if (inserted[0]) {
+      return { snapshot: incoming, updatedAt: inserted[0].updated_at.toISOString() };
+    }
+
+    const rows = await tx<{ data: unknown; updated_at: Date }[]>`
+      SELECT data, updated_at FROM kiff_snapshots WHERE user_id = ${userId} FOR UPDATE
+    `;
+    if (!rows[0]) throw new Error("Snapshot row missing after conflict");
+
+    let data: unknown = rows[0].data;
+    if (typeof data === "string") {
+      try {
+        data = JSON.parse(data);
+      } catch {
+        data = null;
+      }
+    }
+    const base = normaliseSnapshot((data as KiffSnapshot) ?? null);
+    // Stored copy first, device copy second: on exact ties the device wins.
+    const merged = normaliseSnapshot(mergeSnapshots(base, incoming));
+    const mergedJson = JSON.stringify(merged);
+    if (mergedJson.length > maxBytes) throw new SnapshotTooLargeError();
+
+    const updated = await tx<{ updated_at: Date }[]>`
+      UPDATE kiff_snapshots
+      SET data = ${mergedJson}::jsonb, updated_at = now()
+      WHERE user_id = ${userId}
+      RETURNING updated_at
+    `;
+    return { snapshot: merged, updatedAt: updated[0].updated_at.toISOString() };
+  });
 }

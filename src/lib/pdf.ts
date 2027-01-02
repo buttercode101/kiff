@@ -130,7 +130,12 @@ export function generateBpPdf(input: BpPdfInput): Uint8Array {
     {
       label: "AT/ABOVE 135/85",
       value: summary.count ? `${summary.highCount} of ${summary.count}` : "-",
-      sub: summary.onMeds ? `${summary.onMeds} on medication` : "home threshold",
+      sub:
+        summary.mixedCount > 0
+          ? `${summary.mixedCount} mixed reading${summary.mixedCount === 1 ? "" : "s"}`
+          : summary.onMeds
+            ? `${summary.onMeds} on medication`
+            : "home threshold",
       fill: summary.highCount > 0 ? YELLOW : CREAM,
     },
   ];

@@ -58,6 +58,37 @@ describe("classifyBp — home-BP lens", () => {
     expect(classifyBp(90, 60).key).toBe("target");
   });
 
+  it("flags discordant low/high readings as mixed, not low or high", () => {
+    const mixed = classifyBp(160, 55);
+    expect(mixed.key).toBe("mixed");
+    expect(mixed.short).toBe("Mixed");
+    expect(mixed.urgent).toBe(false);
+    expect(mixed.systolicStatus).toBe("high");
+    expect(mixed.diastolicStatus).toBe("low");
+    expect(mixed.outOfRange).toEqual(["Systolic high", "Diastolic low"]);
+    expect(mixed.label).toMatch(/mixed/i);
+    expect(mixed.summary).toMatch(/mixed reading/i);
+
+    const flipped = classifyBp(85, 100);
+    expect(flipped.key).toBe("mixed");
+    expect(flipped.outOfRange).toEqual(["Systolic low", "Diastolic high"]);
+
+    // A very high number still takes urgent precedence even if the other is low.
+    const urgent = classifyBp(185, 50);
+    expect(urgent.key).toBe("very-high");
+    expect(urgent.urgent).toBe(true);
+
+    // One low number with the other in the ideal range stays simply low.
+    expect(classifyBp(85, 75).key).toBe("low");
+    expect(classifyBp(115, 55).key).toBe("low");
+  });
+
+  it("reports which numbers are out of range on ordinary readings", () => {
+    expect(classifyBp(142, 91).outOfRange).toEqual(["Systolic high", "Diastolic high"]);
+    expect(classifyBp(125, 78).outOfRange).toEqual(["Systolic elevated"]);
+    expect(classifyBp(118, 72).outOfRange).toEqual([]);
+  });
+
   it("returns a non-empty summary and short label for every category", () => {
     for (const [s, d] of [
       [180, 120],
@@ -117,6 +148,20 @@ describe("summaries and ordering", () => {
     expect(sum.onMeds).toBe(1);
     expect(sum.highCount).toBe(2);
     expect(sum.urgentCount).toBe(1);
+  });
+
+  it("counts mixed readings separately and never as high or low", () => {
+    const list = [
+      ...entries,
+      entry({ id: "e", date: "2026-12-04", time: "08:00", systolic: 160, diastolic: 55 }),
+    ];
+    const sum = summariseBp(list);
+    expect(sum.count).toBe(4);
+    expect(sum.mixedCount).toBe(1);
+    expect(sum.highCount).toBe(2); // unchanged: only the 140/90 and 185/121
+    expect(sum.urgentCount).toBe(1);
+    expect(summariseBp([entry({ id: "m", systolic: 160, diastolic: 55 })]).mixedCount).toBe(1);
+    expect(summariseBp([]).mixedCount).toBe(0);
   });
 
   it("handles an empty list", () => {

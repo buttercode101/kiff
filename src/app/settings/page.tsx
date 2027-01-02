@@ -330,9 +330,13 @@ export default function SettingsPage() {
   const doReset = async () => {
     setResetBusy(true);
     try {
-      await resetLocal();
-      notify("All local data erased. Kiff is fresh again.", "info");
-      setConfirmReset(false);
+      const cleared = await resetLocal();
+      if (cleared) {
+        notify("All local data erased. Kiff is fresh again.", "info");
+        setConfirmReset(false);
+      } else {
+        notify("Kiff couldn't erase this device's storage. Check the warning at the top of the page and retry.", "danger");
+      }
     } finally {
       setResetBusy(false);
     }

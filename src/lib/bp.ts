@@ -3,13 +3,54 @@ import { addDaysISO, daysBetweenISO } from "./date";
 
 export type BpTone = "good" | "mild" | "warn" | "danger" | "info";
 
+export type BpSideStatus = "low" | "ok" | "elevated" | "high" | "very-high";
+
 export interface BpCategory {
-  key: "low" | "target" | "elevated" | "high" | "very-high";
+  key: "low" | "target" | "elevated" | "high" | "very-high" | "mixed";
   label: string;
   short: string;
   tone: BpTone;
   summary: string;
   urgent: boolean;
+  /** Per-number status, so the UI can say which number is out of range. */
+  systolicStatus: BpSideStatus;
+  diastolicStatus: BpSideStatus;
+  /** Plain labels for whichever numbers sit outside the ideal home range. */
+  outOfRange: string[];
+}
+
+function systolicStatus(sys: number): BpSideStatus {
+  if (sys < 90) return "low";
+  if (sys >= 180) return "very-high";
+  if (sys >= 135) return "high";
+  if (sys >= 120) return "elevated";
+  return "ok";
+}
+
+function diastolicStatus(dia: number): BpSideStatus {
+  if (dia < 60) return "low";
+  if (dia >= 120) return "very-high";
+  if (dia >= 85) return "high";
+  if (dia >= 80) return "elevated";
+  return "ok";
+}
+
+const SIDE_TEXT: Record<Exclude<BpSideStatus, "ok">, string> = {
+  low: "low",
+  elevated: "elevated",
+  high: "high",
+  "very-high": "very high",
+};
+
+function outOfRangeLabels(sysStatus: BpSideStatus, diaStatus: BpSideStatus): string[] {
+  const labels: string[] = [];
+  if (sysStatus !== "ok") labels.push(`Systolic ${SIDE_TEXT[sysStatus]}`);
+  if (diaStatus !== "ok") labels.push(`Diastolic ${SIDE_TEXT[diaStatus]}`);
+  return labels;
+}
+
+function aboveIdeal(status: BpSideStatus): boolean {
+  return status === "elevated" || status === "high" || status === "very-high";
 }
 
 /**
@@ -17,32 +58,60 @@ export interface BpCategory {
  * Home target is below 135/85 mmHg; clinic high starts at 140/90
  * (South African Hypertension Society / ISH guidance). A reading is
  * never a diagnosis — the category is a prompt for a conversation.
+ *
+ * When one number is low and the other is above the ideal range (for
+ * example 160/55), the reading is "mixed" — never quietly filed as low.
  */
 export function classifyBp(systolic: number, diastolic: number): BpCategory {
-  if (systolic >= 180 || diastolic >= 120) {
+  const sysStatus = systolicStatus(systolic);
+  const diaStatus = diastolicStatus(diastolic);
+  const outOfRange = outOfRangeLabels(sysStatus, diaStatus);
+  const base = { systolicStatus: sysStatus, diastolicStatus: diaStatus, outOfRange };
+
+  if (sysStatus === "very-high" || diaStatus === "very-high") {
     return {
+      ...base,
       key: "very-high",
       label: "Very high reading",
       short: "Very high",
       tone: "danger",
       summary:
-        "Recheck after 5 minutes of quiet sitting. If it stays this high, or you have chest pain, breathlessness, a severe headache, vision changes or trouble speaking, get urgent medical help now.",
+        "One or both numbers are very high. Recheck after 5 minutes of quiet sitting. If it stays this high, or you have chest pain, breathlessness, a severe headache, vision changes or trouble speaking, get urgent medical help now.",
       urgent: true,
     };
   }
-  if (systolic < 90 || diastolic < 60) {
+
+  const lowSide = sysStatus === "low" || diaStatus === "low";
+  const highSide = sysStatus === "low" ? aboveIdeal(diaStatus) : diaStatus === "low" ? aboveIdeal(sysStatus) : false;
+  if (lowSide && highSide) {
+    const which = sysStatus === "low" ? "The top number is low while the bottom number is above the ideal range" : "The bottom number is low while the top number is above the ideal range";
     return {
+      ...base,
+      key: "mixed",
+      label: "Mixed reading — numbers disagree",
+      short: "Mixed",
+      tone: "warn",
+      summary: `${which} (${outOfRange.join(", ").toLowerCase()}). This mixed reading is worth rechecking after 5 minutes of quiet sitting, and showing to a health worker — especially if you feel dizzy or faint.`,
+      urgent: false,
+    };
+  }
+
+  if (lowSide) {
+    return {
+      ...base,
       key: "low",
       label: "Lower than usual",
       short: "Low",
       tone: "info",
       summary:
-        "Lower than the typical range. If you feel dizzy, faint or unwell, sit or lie down, drink some water and chat to a clinic. Some people run low normally.",
+        "One of the numbers is lower than the typical range. If you feel dizzy, faint or unwell, sit or lie down, drink some water and chat to a clinic. Some people run low normally.",
       urgent: false,
     };
   }
-  if (systolic >= 135 || diastolic >= 85) {
+
+  if (sysStatus === "high" || diaStatus === "high") {
     return {
+      ...base,
       key: "high",
       label: "Above the home target",
       short: "High (home)",
@@ -52,8 +121,10 @@ export function classifyBp(systolic: number, diastolic: number): BpCategory {
       urgent: false,
     };
   }
-  if (systolic >= 120 || diastolic >= 80) {
+
+  if (sysStatus === "elevated" || diaStatus === "elevated") {
     return {
+      ...base,
       key: "elevated",
       label: "A bit above ideal",
       short: "Elevated",
@@ -63,7 +134,9 @@ export function classifyBp(systolic: number, diastolic: number): BpCategory {
       urgent: false,
     };
   }
+
   return {
+    ...base,
     key: "target",
     label: "In the home target range",
     short: "In range",
@@ -85,6 +158,7 @@ export interface BpSummary {
   onMeds: number;
   highCount: number;
   urgentCount: number;
+  mixedCount: number;
 }
 
 export function summariseBp(entries: BpEntry[]): BpSummary {
@@ -102,6 +176,7 @@ export function summariseBp(entries: BpEntry[]): BpSummary {
       onMeds: 0,
       highCount: 0,
       urgentCount: 0,
+      mixedCount: 0,
     };
   }
   const sys = live.map((e) => e.systolic);
@@ -110,11 +185,15 @@ export function summariseBp(entries: BpEntry[]): BpSummary {
   const avg = (arr: number[]) => arr.reduce((a, b) => a + b, 0) / arr.length;
   let highCount = 0;
   let urgentCount = 0;
+  let mixedCount = 0;
   let onMeds = 0;
   for (const e of live) {
     const c = classifyBp(e.systolic, e.diastolic);
-    if (e.systolic >= 135 || e.diastolic >= 85) highCount++;
+    // Mixed/discordant readings get their own count; they never sit in the
+    // high bucket while being labelled low (or vice versa) somewhere else.
+    if (c.key === "high" || c.key === "very-high") highCount++;
     if (c.urgent) urgentCount++;
+    if (c.key === "mixed") mixedCount++;
     if (e.meds) onMeds++;
   }
   return {
@@ -129,6 +208,7 @@ export function summariseBp(entries: BpEntry[]): BpSummary {
     onMeds,
     highCount,
     urgentCount,
+    mixedCount,
   };
 }
 

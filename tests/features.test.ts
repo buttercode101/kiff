@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseQuickLog } from "@/lib/quick-log";
-import { classifyPlateGroup, plateBalance } from "@/lib/plate";
+import { parseQuickLog, QUICK_LOG_EXAMPLES } from "@/lib/quick-log";
+import { classifyPlateComponents, classifyPlateGroup, plateBalance } from "@/lib/plate";
 import { buildInsights, weeklyDigest } from "@/lib/insights";
-import { adaptiveMaintenance } from "@/lib/trend";
+import { adaptiveMaintenance, isCompleteLoggingDay } from "@/lib/trend";
 import { SEED_BY_ID } from "@/data/foods";
 import { addDaysISO, lastNDates } from "@/lib/date";
 import type { FoodLog, Targets, WaterLog, WeightEntry } from "@/lib/types";
@@ -87,6 +87,65 @@ describe("Kiff Quick Log parser", () => {
   it("handles an empty string without throwing", () => {
     expect(parseQuickLog("   ").matches).toHaveLength(0);
   });
+
+  it("expands a peanut butter sandwich into bread and peanut butter (not a cheese sandwich)", () => {
+    const one = parseQuickLog("peanut butter sandwich");
+    expect(one.matches.map((m) => m.food.id)).toEqual(["sa-bread-brown", "sa-black-cat-pb"]);
+    expect(one.matches[0].grams).toBe(60);
+    expect(one.matches[1].grams).toBe(30);
+
+    const two = parseQuickLog("2 peanut butter sandwiches");
+    expect(two.matches.map((m) => m.food.id)).toEqual(["sa-bread-brown", "sa-black-cat-pb"]);
+    expect(two.matches[0].grams).toBe(120);
+    expect(two.matches[1].grams).toBe(60);
+  });
+
+  it("treats milk in tea or coffee as a splash, not a full glass", () => {
+    const res = parseQuickLog("1 cup rooibos with milk");
+    expect(res.matches.map((m) => m.food.id)).toEqual(["sa-rooibos", "sa-milk-full"]);
+    expect(res.matches[1].grams).toBe(30);
+    expect(res.matches[1].basis).toBe("weight");
+  });
+
+  it("keeps known compound dishes together instead of splitting them", () => {
+    expect(parseQuickLog("pap and wors").matches.map((m) => m.food.id)).toEqual(["sa-pap-wors"]);
+    expect(parseQuickLog("pap & wors").matches.map((m) => m.food.id)).toEqual(["sa-pap-wors"]);
+    expect(parseQuickLog("samp and beans").matches.map((m) => m.food.id)).toEqual(["sa-samp-beans"]);
+    expect(parseQuickLog("cheese and tomato sandwich").matches.map((m) => m.food.id)).toEqual(["sa-cheese-tomato-sandwich"]);
+    expect(parseQuickLog("coffee with milk").matches.map((m) => m.food.id)).toEqual(["sa-coffee-milk-sugar"]);
+    expect(parseQuickLog("vetkoek and mince").matches.map((m) => m.food.id)).toEqual(["sa-vetkoek-mince"]);
+    expect(parseQuickLog("russian and chips").matches.map((m) => m.food.id)).toEqual(["sa-russian-chips"]);
+  });
+
+  it("handles decimal commas without splitting a portion in two", () => {
+    const res = parseQuickLog("1,5 cups pap");
+    expect(res.matches).toHaveLength(1);
+    expect(res.matches[0].food.id).toBe("sa-pap-soft");
+    expect(res.matches[0].grams).toBe(300);
+  });
+
+  it("shows low confidence for broad/ambiguous words", () => {
+    const cool = parseQuickLog("cooldrink");
+    expect(cool.matches).toHaveLength(1);
+    expect(cool.matches[0].confidence).toBeLessThan(0.7);
+
+    const bunny = parseQuickLog("bunny chow");
+    expect(bunny.matches[0].confidence).toBeLessThanOrEqual(0.6);
+
+    const chicken = parseQuickLog("chicken");
+    expect(chicken.matches[0].confidence).toBeLessThan(0.8);
+
+    const coke = parseQuickLog("coke");
+    expect(coke.matches[0].confidence).toBeGreaterThan(0.9);
+  });
+
+  it("parses every advertised example without leaving items unmatched", () => {
+    for (const example of QUICK_LOG_EXAMPLES) {
+      const res = parseQuickLog(example);
+      expect(res.matches.length, example).toBeGreaterThan(0);
+      expect(res.unmatched, example).toHaveLength(0);
+    }
+  });
 });
 
 describe("Plate Balance", () => {
@@ -117,6 +176,34 @@ describe("Plate Balance", () => {
     expect(by.extras.limit).toBe(true);
     expect(plate.score).toBeGreaterThan(0);
     expect(plate.highlight.length).toBeGreaterThan(10);
+  });
+
+  it("counts mixed dishes toward every group they belong to", () => {
+    const papWors = classifyPlateComponents({ id: "sa-pap-wors", name: "Pap & wors" });
+    expect(papWors.map((c) => c.group).sort()).toEqual(["protein", "starch"]);
+    expect(papWors.reduce((n, c) => n + c.share, 0)).toBeCloseTo(1, 5);
+
+    const curry = classifyPlateComponents({ id: "sa-curry-rice", name: "Chicken curry & rice (home)" });
+    expect(curry.map((c) => c.group).sort()).toEqual(["protein", "starch"]);
+    expect(curry.some((c) => c.group === "extras")).toBe(false);
+
+    const bunny = classifyPlateComponents({ id: "sa-bunny-mutton", name: "Bunny chow, mutton" });
+    expect(bunny.map((c) => c.group).sort()).toEqual(["protein", "starch"]);
+
+    const russian = classifyPlateComponents({ id: "sa-russian-chips", name: "Russian & chips" });
+    expect(russian.map((c) => c.group).sort()).toEqual(["extras", "protein"]);
+
+    // Custom-food spelling without a seed id still splits.
+    expect(classifyPlateComponents({ name: "Pap & wors" }).map((c) => c.group).sort()).toEqual(["protein", "starch"]);
+  });
+
+  it("feeds a mixed dish into both starch and protein totals", () => {
+    const today = "2027-01-01";
+    const plate = plateBalance([seedLog("a", today, "sa-pap-wors", 300)], today);
+    const by = Object.fromEntries(plate.groups.map((g) => [g.key, g]));
+    expect(by.starch.servings).toBeGreaterThan(0);
+    expect(by.protein.servings).toBeGreaterThan(0);
+    expect(by.extras.servings).toBe(0);
   });
 
   it("returns an inviting empty state with zero logs", () => {
@@ -197,6 +284,55 @@ describe("Adaptive maintenance", () => {
     expect(adaptiveMaintenance([], [], today)).toBeNull();
     const logs = [log("a", today, { kj: 8000 }), log("b", addDaysISO(today, -1), { kj: 8000 })];
     expect(adaptiveMaintenance(logs, [], today)).toBeNull();
+  });
+
+  it("leaves partial days out of the intake average and lowers confidence", () => {
+    const dates = lastNDates(21, today);
+    const logs = dates.map((d, i) => log(`l${i}`, d, { kj: i < 14 ? 8000 : 2000 }));
+    for (let i = 14; i < 21; i++) logs.push(log(`p${i}`, dates[i], { kj: 1000, meal: "snack" }));
+    const weights: WeightEntry[] = [
+      { id: "w1", date: dates[0], weightKg: 80, createdAt: 1, updatedAt: 1 },
+      { id: "w2", date: dates[10], weightKg: 79.7, createdAt: 1, updatedAt: 1 },
+      { id: "w3", date: dates[20], weightKg: 79.4, createdAt: 1, updatedAt: 1 },
+    ];
+    const est = adaptiveMaintenance(logs, weights, today, { targetKj: 8400 });
+    expect(est).not.toBeNull();
+    expect(est!.completeDays).toBe(14);
+    expect(est!.partialDays).toBe(7);
+    expect(est!.loggedDays).toBe(21);
+    expect(est!.avgIntakeKj).toBe(8000); // partial 3 000 kJ days excluded
+    expect(est!.coverage).toBeCloseTo(14 / 21, 5);
+    expect(est!.confidence).toBe("medium"); // coverage below 0.7
+
+    // Fewer than 5 complete days is not enough to estimate, even if 21 days were logged.
+    const tokenLogs = dates.map((d, i) => log(`t${i}`, d, { kj: 2000 }));
+    expect(adaptiveMaintenance(tokenLogs, weights, today, { targetKj: 8400 })).toBeNull();
+  });
+
+  it("flags high confidence only when enough full days cover the window", () => {
+    const dates = lastNDates(21, today);
+    const logs = dates.map((d, i) => log(`l${i}`, d, { kj: i < 16 ? 8000 : 2500 }));
+    const weights: WeightEntry[] = [
+      { id: "w1", date: dates[0], weightKg: 80, createdAt: 1, updatedAt: 1 },
+      { id: "w2", date: dates[10], weightKg: 79.7, createdAt: 1, updatedAt: 1 },
+      { id: "w3", date: dates[20], weightKg: 79.4, createdAt: 1, updatedAt: 1 },
+    ];
+    const est = adaptiveMaintenance(logs, weights, today, { targetKj: 8400 });
+    expect(est).not.toBeNull();
+    expect(est!.completeDays).toBe(16);
+    expect(est!.partialDays).toBe(5);
+    expect(est!.avgIntakeKj).toBe(8000);
+    expect(est!.confidence).toBe("high");
+  });
+
+  it("sets the complete-day threshold from the target, clamped", () => {
+    expect(isCompleteLoggingDay(4200, 8400)).toBe(true);
+    expect(isCompleteLoggingDay(4199, 8400)).toBe(false);
+    expect(isCompleteLoggingDay(2500, 2000)).toBe(true); // floor 2 500
+    expect(isCompleteLoggingDay(2499, 2000)).toBe(false);
+    expect(isCompleteLoggingDay(6999, 20000)).toBe(false); // ceiling 7 000
+    expect(isCompleteLoggingDay(7000, 20000)).toBe(true);
+    expect(isCompleteLoggingDay(4200, NaN)).toBe(true); // falls back to 8 400
   });
 
   it("estimates maintenance from intake and weight trend", () => {

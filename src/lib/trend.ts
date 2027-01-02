@@ -102,11 +102,25 @@ export interface AdaptiveMaintenance {
   /** Estimated daily maintenance energy in kJ */
   kj: number;
   windowDays: number;
+  /** Days in the window with any food log at all. */
   loggedDays: number;
+  /** Days whose intake is substantial enough to count as a full day. */
+  completeDays: number;
+  /** Logged days left out of the intake average because they look incomplete. */
+  partialDays: number;
+  /** Share of the window that was completely logged (0–1). */
+  coverage: number;
   avgIntakeKj: number;
   /** Smoothed weight change over the window, kg/week (negative = losing) */
   weightRateKgPerWeek: number;
   confidence: "low" | "medium" | "high";
+}
+
+/** A day below this share of the energy target is treated as partial, not a full day. */
+export function isCompleteLoggingDay(energyKj: number, targetKj = 8400): boolean {
+  const safeTarget = Number.isFinite(targetKj) && targetKj > 0 ? targetKj : 8400;
+  const threshold = Math.min(7000, Math.max(2500, safeTarget * 0.5));
+  return energyKj >= threshold;
 }
 
 /**
@@ -114,35 +128,41 @@ export interface AdaptiveMaintenance {
  *
  * Uses the quiet weight trend — not noisy single weigh-ins — plus how much
  * you actually ate. If you lost 0.5 kg/week while eating 8 000 kJ/day, your
- * real maintenance is roughly 8 000 + 2 300 kJ. Needs at least 5 logged days
- * and a clear weight trend over 10+ days before it says anything.
+ * real maintenance is roughly 8 000 + 2 300 kJ.
+ *
+ * A day with one token snack is not the same as a fully logged day: partial
+ * days stay out of the intake average and lower confidence. Needs at least 5
+ * substantially logged days and a clear weight trend over 10+ days before it
+ * says anything.
  */
 export function adaptiveMaintenance(
   logs: FoodLog[],
   weights: WeightEntry[],
   today: string,
-  opts: { windowDays?: number } = {},
+  opts: { windowDays?: number; targetKj?: number } = {},
 ): AdaptiveMaintenance | null {
   const windowDays = Math.max(14, Math.min(42, opts.windowDays ?? 21));
   const start = addDaysISO(today, -(windowDays - 1));
   const dates = lastNDates(windowDays, today);
   const inWindow = new Set(dates);
 
-  // Average intake across days that have at least one food log.
-  let intakeKj = 0;
-  let loggedDays = 0;
+  // Sum each day's energy, then separate complete days from partial ones.
+  const energyByDate = new Map<string, number>();
   const daysWithLogs = new Set<string>();
   for (const l of logs) {
-    if (l.deleted || l.date < start || l.date > today) continue;
+    if (l.deleted || !inWindow.has(l.date) || !Number.isFinite(l.kj) || l.kj < 0) continue;
     daysWithLogs.add(l.date);
+    energyByDate.set(l.date, (energyByDate.get(l.date) ?? 0) + l.kj);
   }
-  for (const l of logs) {
-    if (l.deleted || !inWindow.has(l.date)) continue;
-    intakeKj += l.kj;
-  }
-  loggedDays = daysWithLogs.size;
-  if (loggedDays < 5) return null;
-  const avgIntakeKj = intakeKj / loggedDays;
+  const loggedDays = daysWithLogs.size;
+  const completeDates = [...energyByDate.entries()]
+    .filter(([, kj]) => isCompleteLoggingDay(kj, opts.targetKj))
+    .map(([date]) => date);
+  const completeDays = completeDates.length;
+  const partialDays = Math.max(0, loggedDays - completeDays);
+  if (completeDays < 5) return null;
+  const intakeKj = completeDates.reduce((sum, date) => sum + (energyByDate.get(date) ?? 0), 0);
+  const avgIntakeKj = intakeKj / completeDays;
   if (avgIntakeKj < 2500 || avgIntakeKj > 25000) return null;
 
   // Weight trend over the same window (include the last weigh-in before the
@@ -176,9 +196,24 @@ export function adaptiveMaintenance(
   const raw = avgIntakeKj - slopePerDay * KJ_PER_KG_BODY_MASS;
   const kj = Math.round(Math.min(25000, Math.max(4000, raw)) / 50) * 50;
   const weightRateKgPerWeek = slopePerDay * 7;
+  const coverage = completeDays / windowDays;
   const confidence: AdaptiveMaintenance["confidence"] =
-    loggedDays >= windowDays * 0.7 && span >= 16 ? "high" : loggedDays >= 6 && span >= 12 ? "medium" : "low";
-  return { kj, windowDays, loggedDays, avgIntakeKj, weightRateKgPerWeek, confidence };
+    coverage >= 0.7 && completeDays >= 10 && span >= 16
+      ? "high"
+      : coverage >= 0.4 && completeDays >= 5 && span >= 12
+        ? "medium"
+        : "low";
+  return {
+    kj,
+    windowDays,
+    loggedDays,
+    completeDays,
+    partialDays,
+    coverage,
+    avgIntakeKj,
+    weightRateKgPerWeek,
+    confidence,
+  };
 }
 
 /** Consecutive days (ending today, or yesterday if today isn't logged yet) where water >= goal. */

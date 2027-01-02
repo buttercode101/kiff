@@ -34,7 +34,7 @@ import GameModal, { type GameKey } from "@/components/Games";
 import { MEALS } from "@/components/FoodPicker";
 import { CoachCards, PlateBalanceCard, QuickLog } from "@/components/features";
 import { MealGlyph } from "@/components/icons";
-import { PageHeader } from "@/components/ui";
+import { ErrorNote, Modal, PageHeader } from "@/components/ui";
 
 const INSIGHTS = [
   "One reading is a data point, not a verdict. Patterns are the plot.",
@@ -86,6 +86,9 @@ export default function TodayPage() {
   const bump = useKiff((s) => s.bumpUnlockCounter);
   const logWater = useWaterLogger();
   const [game, setGame] = useState<GameKey>(null);
+  const [weighOpen, setWeighOpen] = useState(false);
+  const [weighValue, setWeighValue] = useState("");
+  const [weighError, setWeighError] = useState<string | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
   const ringTiltRef = useTilt<HTMLDivElement>(5);
@@ -150,9 +153,25 @@ export default function TodayPage() {
       router.push("/weight");
       return;
     }
-    const val = wStats.latest ?? wStats.trend ?? 70;
-    addWeight({ date: today, weightKg: Math.round(val * 10) / 10, note: "Quick log from Today" });
-    notify(`Weighed in at ${(Math.round(val * 10) / 10).toFixed(1)} kg. You can edit it on the Weight page.`, "good");
+    setWeighValue("");
+    setWeighError(null);
+    setWeighOpen(true);
+  };
+
+  const saveQuickWeighIn = () => {
+    const raw = weighValue.trim().replace(",", ".");
+    const kg = Number(raw);
+    if (!raw || !Number.isFinite(kg)) {
+      setWeighError("Step on the scale and type the number it shows — we won't guess one for you.");
+      return;
+    }
+    if (kg < 20 || kg > 500) {
+      setWeighError("That looks out of range. Enter a weight between 20 and 500 kg.");
+      return;
+    }
+    addWeight({ date: today, weightKg: Math.round(kg * 10) / 10, note: "Quick weigh-in from Today" });
+    setWeighOpen(false);
+    notify(`Weighed in at ${kg.toFixed(1)} kg. You can edit it on the Weight page.`, "good");
     playPop(settings.soundOn);
   };
 
@@ -425,6 +444,11 @@ export default function TodayPage() {
                     {latestBp.date}
                     {latestBp.time ? ` ${latestBp.time}` : ""}
                   </p>
+                  {bpCat.outOfRange.length > 0 ? (
+                    <p className="mt-1.5 text-[11px] font-extrabold uppercase tracking-[0.06em]" data-testid="today-bp-outofrange">
+                      Out of range: {bpCat.outOfRange.join(" · ")}
+                    </p>
+                  ) : null}
                   <p className="muted mt-2.5 text-[0.86rem] font-medium leading-relaxed">
                     {bpCat.summary}
                     {bp7.count > 1 ? ` 7-day average: ${bp7.avgSys}/${bp7.avgDia} mmHg (${bp7.count} readings).` : ""}
@@ -530,6 +554,63 @@ export default function TodayPage() {
       <p className="muted mt-6 flex items-center justify-center gap-1.5 text-center text-[11px] font-semibold">
         <ShieldCheck size={13} className="flex-none" /> Kiff is a tracking tool, not a medical device. Food values are typical estimates.
       </p>
+
+      <Modal open={weighOpen} onClose={() => setWeighOpen(false)} title="Quick weigh-in" size="sm">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveQuickWeighIn();
+          }}
+          className="space-y-3"
+          noValidate
+        >
+          <p className="muted text-sm font-medium leading-relaxed">
+            Type the reading from today&apos;s scale. Kiff only logs what you actually measured — it never fills in a guess from
+            your last weigh-in or trend.
+          </p>
+          <div>
+            <label htmlFor="today-weigh-input" className="label">
+              Today&apos;s weight
+            </label>
+            <div className="relative">
+              <input
+                id="today-weigh-input"
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                min={20}
+                max={500}
+                className="input num pr-12 text-2xl font-extrabold"
+                placeholder="e.g. 72.4"
+                value={weighValue}
+                onChange={(e) => {
+                  setWeighValue(e.target.value);
+                  setWeighError(null);
+                }}
+                autoFocus
+                data-testid="today-weigh-input"
+              />
+              <span className="muted pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 font-display text-sm font-bold">
+                kg
+              </span>
+            </div>
+            {wStats.latest !== null ? (
+              <p className="muted mt-1.5 text-[11px] font-semibold">
+                Last recorded: {wStats.latest.toFixed(1)} kg{wStats.latestDate ? ` on ${wStats.latestDate}` : ""}. Use today&apos;s actual number.
+              </p>
+            ) : null}
+          </div>
+          {weighError ? <ErrorNote>{weighError}</ErrorNote> : null}
+          <div className="flex gap-2">
+            <button type="button" className="btn btn-ghost flex-1" onClick={() => setWeighOpen(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary flex-1" data-testid="today-weigh-save">
+              Save weigh-in
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       <GameModal game={game} onClose={() => setGame(null)} />
     </div>
